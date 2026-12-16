@@ -14,11 +14,22 @@
 		class="w-full max-w-md rounded-3xl border border-lia-line bg-white p-7 shadow-xl shadow-lia-navy/5 sm:p-9"
 	>
 		<a href="/" class="text-sm font-bold text-lia-orange hover:underline">← Voltar à loja</a>
-		<div class="mt-8">
-			<p class="text-xs font-extrabold tracking-[0.2em] text-lia-orange uppercase">Área restrita</p>
-			<h1 class="mt-2 text-3xl font-black tracking-tight text-lia-navy">Administração</h1>
-			<p class="mt-3 text-sm leading-6 text-lia-muted">
-				Acesse o painel de desempenho comercial do Achadinhos da Lia.
+		<div class="mt-7 text-center">
+			<img
+				src="/lia-admin.webp"
+				alt=""
+				width="192"
+				height="192"
+				class="mx-auto size-24 rounded-full object-cover ring-4 ring-lia-orange/20"
+			/>
+			<p class="mt-5 text-xs font-extrabold tracking-[0.2em] text-lia-orange uppercase">
+				Área restrita
+			</p>
+			<h1 class="mt-2 text-3xl font-black tracking-tight text-lia-navy">
+				Achadinhos da <span class="text-lia-orange">Lia</span>
+			</h1>
+			<p class="mt-2 text-sm leading-6 text-lia-muted">
+				Entre para cuidar do catálogo, do top 10 e do desempenho da loja.
 			</p>
 		</div>
 
@@ -59,7 +70,7 @@
 				{/if}
 				<button
 					type="submit"
-					class="w-full rounded-xl bg-lia-navy px-5 py-3.5 text-sm font-bold text-white transition hover:bg-lia-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lia-orange"
+					class="w-full rounded-full bg-lia-navy px-5 py-3.5 text-sm font-bold text-white transition hover:bg-lia-orange focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lia-orange"
 				>
 					Entrar no painel
 				</button>

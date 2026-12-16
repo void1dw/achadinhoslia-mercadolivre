@@ -1,7 +1,22 @@
 <script lang="ts">
 	/* eslint-disable svelte/no-navigation-without-resolve -- Download do CSV e paginação montam a URL com query. */
 	import { enhance } from '$app/forms';
-	import { resolve } from '$app/paths';
+	import {
+		ChevronDown,
+		ChevronUp,
+		CircleAlert,
+		CircleCheck,
+		Download,
+		FileSpreadsheet,
+		Flame,
+		Package,
+		Plus,
+		Search,
+		ShoppingBag,
+		Trash2,
+		Upload
+	} from '@lucide/svelte';
+	import AdminHeader from '../../../../lib/components/AdminHeader.svelte';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -36,17 +51,21 @@
 	const shopeeOffers = $derived(result<OfferForm[]>('shopeeOffers'));
 	const message = $derived(result<string>('message'));
 	let busy = $state(false);
+	let csvFileName = $state('');
 	const money = (value: number) =>
 		new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 	const moneyInput = (value: number | undefined) =>
 		value === undefined ? '' : value.toFixed(2).replace('.', ',');
 	const input =
-		'mt-1 w-full rounded-xl border border-lia-line bg-white px-3 py-2 text-sm text-lia-navy';
+		'mt-1.5 w-full rounded-xl border border-lia-line bg-white px-3.5 py-2.5 text-sm text-lia-navy transition outline-none placeholder:text-lia-muted/70 focus:border-lia-orange focus:ring-2 focus:ring-lia-orange/20';
 	const card = 'rounded-3xl border border-lia-line bg-white p-5 shadow-sm sm:p-7';
 	const button =
-		'rounded-xl bg-lia-navy px-4 py-2 text-sm font-bold text-white transition hover:bg-lia-orange disabled:opacity-60';
+		'inline-flex items-center justify-center gap-2 rounded-full bg-lia-navy px-5 py-2.5 text-sm font-bold text-white transition hover:bg-lia-orange disabled:cursor-not-allowed disabled:opacity-60 focus-ring';
+	const accentButton =
+		'inline-flex items-center justify-center gap-2 rounded-full bg-lia-orange px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 focus-ring';
 	const smallButton =
-		'rounded-lg border border-lia-line px-3 py-2 text-xs font-bold text-lia-navy hover:bg-lia-cream disabled:opacity-60';
+		'inline-flex items-center justify-center gap-1.5 rounded-full border border-lia-line bg-white px-3.5 py-2 text-xs font-bold text-lia-navy transition hover:border-lia-orange/50 hover:text-lia-orange disabled:cursor-not-allowed disabled:opacity-50 focus-ring';
+	const fmt = (value: number) => value.toLocaleString('pt-BR');
 
 	// Formulário de cadastro: preenchido à mão ou a partir de uma oferta da Shopee.
 	let draft = $state({
@@ -67,26 +86,16 @@
 </svelte:head>
 
 <main class="min-h-screen bg-lia-cream">
-	<header class="border-b border-lia-line bg-white">
-		<div
-			class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8"
-		>
-			<div>
-				<a href={resolve('/admin')} class="text-sm font-bold text-lia-orange hover:underline"
-					>← Painel admin</a
-				>
-				<h1 class="mt-1 text-2xl font-black text-lia-navy">Produtos</h1>
-				<p class="text-sm text-lia-muted">
-					Tudo do dia a dia se resolve aqui: cadastrar, editar, planilha e top 10.
-				</p>
-			</div>
-			<form method="POST" action="/admin/logout">
-				<button class="rounded-xl bg-lia-navy px-4 py-2 text-sm font-bold text-white">Sair</button>
-			</form>
-		</div>
-	</header>
+	<AdminHeader active="products" />
 
 	<div class="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+		<div>
+			<p class="text-xs font-extrabold tracking-[0.18em] text-lia-orange uppercase">Catálogo</p>
+			<h1 class="mt-1 text-3xl font-black tracking-tight text-lia-navy sm:text-4xl">Produtos</h1>
+			<p class="mt-1.5 text-sm text-lia-muted">
+				Tudo do dia a dia se resolve aqui: cadastrar, editar, planilha e top 10.
+			</p>
+		</div>
 		{#if data.state !== 'ready'}
 			<p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="alert">
 				{data.state === 'unavailable'
@@ -95,28 +104,58 @@
 			</p>
 		{:else}
 			{#if message}
-				<p class="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">{message}</p>
+				<p
+					class="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-semibold text-red-800"
+					role="alert"
+				>
+					<CircleAlert size={17} class="mt-0.5 shrink-0" aria-hidden="true" /><span>{message}</span>
+				</p>
 			{:else if added}
-				<p class="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800" role="status">
-					Adicionado: {added.name} — já aparece na vitrine.
+				<p
+					class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-800"
+					role="status"
+				>
+					<CircleCheck size={17} class="mt-0.5 shrink-0" aria-hidden="true" /><span>
+						Adicionado: {added.name} — já aparece na vitrine.</span
+					>
 				</p>
 			{:else if edited}
-				<p class="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800" role="status">
-					Salvo: {edited.name}
+				<p
+					class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-800"
+					role="status"
+				>
+					<CircleCheck size={17} class="mt-0.5 shrink-0" aria-hidden="true" /><span>
+						Salvo: {edited.name}</span
+					>
 				</p>
 			{:else if removed}
-				<p class="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800" role="status">
-					Produto removido do catálogo.
+				<p
+					class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-800"
+					role="status"
+				>
+					<CircleCheck size={17} class="mt-0.5 shrink-0" aria-hidden="true" /><span>
+						Produto removido do catálogo.</span
+					>
 				</p>
 			{:else if featuredChanged}
-				<p class="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800" role="status">
-					Top 10 atualizado — a home já mostra a nova ordem.
+				<p
+					class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-800"
+					role="status"
+				>
+					<CircleCheck size={17} class="mt-0.5 shrink-0" aria-hidden="true" /><span>
+						Top 10 atualizado — a home já mostra a nova ordem.</span
+					>
 				</p>
 			{:else if priceRefreshed}
-				<p class="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800" role="status">
-					Preço conferido na Shopee: {priceRefreshed.name} de {money(priceRefreshed.from)} para {money(
-						priceRefreshed.to
-					)}.
+				<p
+					class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-bold text-emerald-800"
+					role="status"
+				>
+					<CircleCheck size={17} class="mt-0.5 shrink-0" aria-hidden="true" /><span>
+						Preço conferido na Shopee: {priceRefreshed.name} de {money(priceRefreshed.from)} para {money(
+							priceRefreshed.to
+						)}.</span
+					>
 				</p>
 			{:else if imported}
 				{@const r = imported}
@@ -152,23 +191,40 @@
 			{/if}
 
 			<section class={card} aria-label="Estado do catálogo">
-				<h2 class="text-xl font-black text-lia-navy">Estado do catálogo</h2>
-				<dl class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-					<div>
-						<dt class="text-lia-muted">Produtos</dt>
-						<dd class="text-2xl font-black text-lia-navy">{data.stats.total}</dd>
+				<div class="flex items-center gap-3">
+					<span class="grid size-10 place-items-center rounded-2xl bg-lia-navy/5 text-lia-navy">
+						<Package size={19} aria-hidden="true" />
+					</span>
+					<h2 class="text-xl font-black tracking-tight text-lia-navy">Estado do catálogo</h2>
+				</div>
+				<dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+					<div class="rounded-2xl bg-lia-cream px-4 py-3.5">
+						<dt class="text-xs font-bold tracking-wide text-lia-muted uppercase">Produtos</dt>
+						<dd class="mt-1 text-2xl font-black tracking-tight text-lia-navy">
+							{fmt(data.stats.total)}
+						</dd>
 					</div>
-					<div>
-						<dt class="text-lia-muted">Top 10 marcados</dt>
-						<dd class="text-2xl font-black text-lia-navy">{data.stats.featured} / 10</dd>
+					<div class="rounded-2xl bg-lia-cream px-4 py-3.5">
+						<dt class="text-xs font-bold tracking-wide text-lia-muted uppercase">
+							Top 10 marcados
+						</dt>
+						<dd class="mt-1 text-2xl font-black tracking-tight text-lia-navy">
+							{data.stats.featured} <span class="text-base font-bold text-lia-muted">/ 10</span>
+						</dd>
 					</div>
-					<div>
-						<dt class="text-lia-muted">Categorias em uso</dt>
-						<dd class="text-2xl font-black text-lia-navy">{data.stats.categoriesInUse}</dd>
+					<div class="rounded-2xl bg-lia-cream px-4 py-3.5">
+						<dt class="text-xs font-bold tracking-wide text-lia-muted uppercase">
+							Categorias em uso
+						</dt>
+						<dd class="mt-1 text-2xl font-black tracking-tight text-lia-navy">
+							{fmt(data.stats.categoriesInUse)}
+						</dd>
 					</div>
-					<div>
-						<dt class="text-lia-muted">Última alteração</dt>
-						<dd class="font-bold text-lia-navy">
+					<div class="rounded-2xl bg-lia-cream px-4 py-3.5">
+						<dt class="text-xs font-bold tracking-wide text-lia-muted uppercase">
+							Última alteração
+						</dt>
+						<dd class="mt-1.5 text-sm font-bold text-lia-navy">
 							{data.stats.lastUpdatedAt
 								? new Date(data.stats.lastUpdatedAt).toLocaleString('pt-BR')
 								: '—'}
@@ -176,54 +232,96 @@
 					</div>
 				</dl>
 				{#if data.stats.withoutCategoryId > 0}
-					<p class="mt-3 text-sm text-lia-muted">
-						{data.stats.withoutCategoryId} produto(s) antigos sem categoria_id: eles aparecem na vitrine
-						pelo nome da categoria. Ao editar ou importar a planilha, ganham o id.
+					<p class="mt-4 flex items-start gap-2 text-sm text-lia-muted">
+						<CircleAlert size={16} class="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
+						<span>
+							{fmt(data.stats.withoutCategoryId)} produto(s) antigos ainda sem categoria vinculada: eles
+							aparecem na vitrine pelo nome da categoria e ganham o vínculo ao editar ou importar a planilha.
+						</span>
 					</p>
 				{/if}
 			</section>
 
 			<section class={card} aria-label="Planilha de produtos">
-				<h2 class="text-xl font-black text-lia-navy">Planilha (CSV)</h2>
-				<p class="mt-1 text-sm text-lia-muted">
-					Baixe todos os produtos, edite no Excel (mudar preços, adicionar linhas, marcar o top 10
-					na coluna destaque_top10) e suba de volta. Linha com id atualiza, sem id cria novo, e
-					produto que não está na planilha nunca é apagado.
+				<div class="flex items-center gap-3">
+					<span class="grid size-10 place-items-center rounded-2xl bg-lia-navy/5 text-lia-navy">
+						<FileSpreadsheet size={19} aria-hidden="true" />
+					</span>
+					<h2 class="text-xl font-black tracking-tight text-lia-navy">Planilha de produtos</h2>
+				</div>
+				<p class="mt-3 max-w-3xl text-sm leading-6 text-lia-muted">
+					Baixe todos os produtos, edite no Excel (preços, nomes, linhas novas, top 10 na coluna
+					<code>destaque_top10</code>) e envie de volta. Linha com id atualiza, sem id cria novo, e
+					produto fora da planilha nunca é apagado.
 				</p>
-				<div class="mt-4 flex flex-wrap items-end gap-3">
-					<a href="/admin/products/export.csv" class={button} download>Baixar planilha completa</a>
+				<div class="mt-5 flex flex-wrap items-stretch gap-3">
+					<a href="/admin/products/export.csv" class={button} download>
+						<Download size={16} aria-hidden="true" />
+						Baixar planilha completa
+					</a>
 					<form
 						method="POST"
 						action="?/importCsv"
 						enctype="multipart/form-data"
-						class="flex flex-wrap items-end gap-2"
+						class="flex flex-wrap items-stretch gap-3"
 						use:enhance={() => {
 							busy = true;
 							return async ({ update }) => {
 								await update();
 								busy = false;
+								csvFileName = '';
 							};
 						}}
 					>
-						<label class="text-sm font-bold text-lia-navy">
-							Enviar planilha editada
-							<input name="file" type="file" accept=".csv,text/csv" required class={input} />
+						<label
+							class="flex cursor-pointer items-center gap-2.5 rounded-full border border-dashed border-lia-navy/30 bg-lia-cream px-5 py-2.5 text-sm font-bold text-lia-navy transition focus-within:ring-2 focus-within:ring-lia-orange/30 hover:border-lia-orange hover:text-lia-orange"
+						>
+							<Upload size={16} aria-hidden="true" />
+							<span class="max-w-56 truncate">
+								{csvFileName || 'Escolher planilha editada (.csv)'}
+							</span>
+							<input
+								name="file"
+								type="file"
+								accept=".csv,text/csv"
+								required
+								class="sr-only"
+								onchange={(event) => (csvFileName = event.currentTarget.files?.[0]?.name ?? '')}
+							/>
 						</label>
-						<button disabled={busy} class={button}>{busy ? 'Importando…' : 'Importar'}</button>
+						<button disabled={busy || !csvFileName} class={accentButton}>
+							{busy ? 'Importando…' : 'Importar planilha'}
+						</button>
 					</form>
 				</div>
 			</section>
 
 			<section class={card} aria-label="Top 10 mais quentes do dia">
-				<h2 class="text-xl font-black text-lia-navy">Top 10 mais quentes do dia</h2>
-				<p class="mt-1 text-sm text-lia-muted">
+				<div class="flex items-center gap-3">
+					<span
+						class="grid size-10 place-items-center rounded-2xl bg-lia-orange/10 text-lia-orange"
+					>
+						<Flame size={19} aria-hidden="true" />
+					</span>
+					<h2 class="text-xl font-black tracking-tight text-lia-navy">
+						Top 10 mais quentes do dia
+					</h2>
+				</div>
+				<p class="mt-3 max-w-3xl text-sm leading-6 text-lia-muted">
 					Estes aparecem como destaque na home, nesta ordem. Marque até 10 na lista de produtos
 					abaixo; se houver menos, a home completa com os mais recentes.
 				</p>
 				{#if data.featured.length === 0}
-					<p class="mt-4 text-sm text-lia-muted">
-						Nenhum marcado ainda — a home está mostrando os mais recentes.
-					</p>
+					<div
+						class="mt-5 rounded-2xl border border-dashed border-lia-line bg-lia-cream px-5 py-6 text-center"
+					>
+						<Flame size={22} class="mx-auto text-lia-orange" aria-hidden="true" />
+						<p class="mt-2 text-sm font-bold text-lia-navy">Nenhum destaque marcado ainda</p>
+						<p class="mx-auto mt-1 max-w-md text-sm text-lia-muted">
+							Enquanto isso, a home mostra os produtos mais recentes. Use “Marcar top 10” em
+							qualquer produto da lista abaixo.
+						</p>
+					</div>
 				{:else}
 					<ol class="mt-4 divide-y divide-lia-line">
 						{#each data.featured as item, index (item.id)}
@@ -247,7 +345,9 @@
 								<form method="POST" action="?/featuredMove" use:enhance>
 									<input type="hidden" name="id" value={item.id} />
 									<input type="hidden" name="direction" value="up" />
-									<button disabled={index === 0} class={smallButton} aria-label="Subir">↑</button>
+									<button disabled={index === 0} class={smallButton} aria-label="Subir no top 10"
+										><ChevronUp size={15} aria-hidden="true" /></button
+									>
 								</form>
 								<form method="POST" action="?/featuredMove" use:enhance>
 									<input type="hidden" name="id" value={item.id} />
@@ -255,7 +355,8 @@
 									<button
 										disabled={index === data.featured.length - 1}
 										class={smallButton}
-										aria-label="Descer">↓</button
+										aria-label="Descer no top 10"
+										><ChevronDown size={15} aria-hidden="true" /></button
 									>
 								</form>
 								<form method="POST" action="?/featuredRemove" use:enhance>
@@ -269,9 +370,16 @@
 			</section>
 
 			<section class={card} aria-label="Buscar na Shopee">
-				<h2 class="text-xl font-black text-lia-navy">Buscar na Shopee</h2>
+				<div class="flex items-center gap-3">
+					<span
+						class="grid size-10 place-items-center rounded-2xl bg-lia-orange/10 text-lia-orange"
+					>
+						<ShoppingBag size={19} aria-hidden="true" />
+					</span>
+					<h2 class="text-xl font-black tracking-tight text-lia-navy">Buscar na Shopee</h2>
+				</div>
 				{#if data.shopeeConfigured}
-					<p class="mt-1 text-sm text-lia-muted">
+					<p class="mt-3 max-w-3xl text-sm leading-6 text-lia-muted">
 						Cole o link completo de um produto ou digite uma palavra-chave. Escolha o resultado para
 						preencher o cadastro abaixo — aí é só conferir a categoria e salvar.
 					</p>
@@ -329,10 +437,22 @@
 						{/if}
 					{/if}
 				{:else}
-					<p class="mt-1 text-sm text-lia-muted">
-						Credenciais da Shopee ainda não configuradas neste ambiente (secrets SHOPEE_APP_ID e
-						SHOPEE_APP_SECRET). O cadastro manual e a planilha funcionam normalmente.
+					<p class="mt-3 max-w-3xl text-sm leading-6 text-lia-muted">
+						A busca automática está desligada porque faltam as credenciais da API de afiliados da
+						Shopee neste Worker. O cadastro manual e a planilha funcionam normalmente.
 					</p>
+					<ol class="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-6 text-lia-muted">
+						<li>
+							Pegue o <strong>App ID</strong> e o <strong>App Secret</strong> no painel de afiliados da
+							Shopee.
+						</li>
+						<li>
+							Grave os dois como secrets do Worker <code>achadinhoslia-mercadolivre</code>:
+							<code>SHOPEE_APP_ID</code> e <code>SHOPEE_APP_SECRET</code> (comandos em
+							<code>docs/deploy.md</code>).
+						</li>
+						<li>Recarregue esta página: a busca e o “Conferir preço” aparecem sozinhos.</li>
+					</ol>
 				{/if}
 			</section>
 
@@ -360,8 +480,13 @@
 					};
 				}}
 			>
-				<h2 class="text-xl font-black text-lia-navy">Adicionar produto</h2>
-				<p class="mt-1 text-sm text-lia-muted">
+				<div class="flex items-center gap-3">
+					<span class="grid size-10 place-items-center rounded-2xl bg-lia-navy/5 text-lia-navy">
+						<Plus size={19} aria-hidden="true" />
+					</span>
+					<h2 class="text-xl font-black tracking-tight text-lia-navy">Adicionar produto</h2>
+				</div>
+				<p class="mt-3 max-w-3xl text-sm leading-6 text-lia-muted">
 					Entra direto no banco e aparece na vitrine na hora, em qualquer loja (Shopee, Mercado
 					Livre ou outra). Só precisa de link e imagem https.
 				</p>
@@ -447,26 +572,44 @@
 						/></label
 					>
 				</div>
-				<button disabled={busy} class="mt-5 {button} px-5 py-3"
-					>{busy ? 'Salvando…' : 'Adicionar ao catálogo'}</button
-				>
+				<button disabled={busy} class="mt-5 {accentButton} px-6 py-3">
+					<Plus size={16} aria-hidden="true" />
+					{busy ? 'Salvando…' : 'Adicionar ao catálogo'}
+				</button>
 			</form>
 
 			<section class={card} aria-label="Produtos no catálogo">
-				<h2 class="text-xl font-black text-lia-navy">Produtos no catálogo ({data.list.total})</h2>
-				<form method="GET" class="mt-3 flex gap-2">
-					<input
-						name="q"
-						value={data.q}
-						placeholder="Buscar por nome, categoria ou id"
-						class="w-full rounded-xl border border-lia-line px-3 py-2 text-sm"
-					/>
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<div class="flex items-center gap-3">
+						<span class="grid size-10 place-items-center rounded-2xl bg-lia-navy/5 text-lia-navy">
+							<Package size={19} aria-hidden="true" />
+						</span>
+						<h2 class="text-xl font-black tracking-tight text-lia-navy">
+							Produtos no catálogo
+							<span class="text-base font-bold text-lia-muted">({fmt(data.list.total)})</span>
+						</h2>
+					</div>
+				</div>
+				<form method="GET" class="mt-4 flex gap-2">
+					<label class="relative flex-1">
+						<Search
+							size={16}
+							class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-lia-muted"
+							aria-hidden="true"
+						/>
+						<input
+							name="q"
+							value={data.q}
+							placeholder="Buscar por nome, categoria ou id"
+							class="w-full rounded-full border border-lia-line bg-white py-2.5 pr-4 pl-10 text-sm text-lia-navy transition outline-none placeholder:text-lia-muted/70 focus:border-lia-orange focus:ring-2 focus:ring-lia-orange/20"
+						/>
+					</label>
 					<button class={button}>Buscar</button>
 				</form>
 				<ul class="mt-4 divide-y divide-lia-line">
 					{#each data.list.items as item (item.id)}
 						<li class="py-3">
-							<div class="flex items-center gap-3">
+							<div class="flex flex-wrap items-center gap-3">
 								<img
 									src={item.image}
 									alt=""
@@ -516,13 +659,18 @@
 									<input type="hidden" name="id" value={item.id} />
 									<input type="hidden" name="confirm" value="yes" />
 									<button
-										class="rounded-lg border border-red-300 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50"
-										>Remover</button
+										class="inline-flex items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 py-2 text-xs font-bold text-red-700 focus-ring transition hover:bg-red-50"
 									>
+										<Trash2 size={14} aria-hidden="true" />
+										Remover
+									</button>
 								</form>
 							</div>
 							<details class="mt-2">
-								<summary class="cursor-pointer text-xs font-bold text-lia-orange">Editar</summary>
+								<summary
+									class="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-xs font-bold text-lia-orange transition hover:bg-lia-orange/10"
+									>Editar produto</summary
+								>
 								<form
 									method="POST"
 									action={`?/edit&q=${encodeURIComponent(data.q)}&page=${data.list.page}`}
@@ -609,7 +757,11 @@
 							</details>
 						</li>
 					{:else}
-						<li class="py-4 text-sm text-lia-muted">Nenhum produto encontrado.</li>
+						<li class="py-8 text-center">
+							<Search size={22} class="mx-auto text-lia-muted" aria-hidden="true" />
+							<p class="mt-2 text-sm font-bold text-lia-navy">Nenhum produto encontrado</p>
+							<p class="mt-1 text-sm text-lia-muted">Tente outro termo de busca.</p>
+						</li>
 					{/each}
 				</ul>
 				{#if data.list.pages > 1}

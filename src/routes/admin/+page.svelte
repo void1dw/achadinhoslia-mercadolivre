@@ -2,6 +2,8 @@
 	import { onMount, untrack } from 'svelte';
 	import { invalidateAll, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { Check, RefreshCw, TriangleAlert, X } from '@lucide/svelte';
+	import AdminHeader from '../../lib/components/AdminHeader.svelte';
 	import type { Ga4Realtime } from '../../lib/server/ga4-reporting';
 	import type { AdminReport } from '../../lib/server/admin-report';
 	import type { PageData } from './$types';
@@ -292,69 +294,50 @@
 </svelte:head>
 
 <div class="min-h-screen bg-lia-cream">
-	<header class="border-b border-lia-line bg-white">
-		<div
-			class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8"
-		>
-			<a href="/" class="flex items-center gap-3" aria-label="Voltar à loja Achadinhos da Lia">
-				<span
-					class="grid size-11 place-items-center rounded-2xl bg-lia-navy text-lg font-black text-white"
-					>L</span
-				>
-				<span>
-					<strong class="block text-sm font-black text-lia-navy">Achadinhos da Lia</strong>
-					<span class="text-xs font-medium text-lia-muted">Painel administrativo</span>
-				</span>
-			</a>
-			<div class="flex items-center gap-2">
-				<a
-					href="/admin/products/manage"
-					class="rounded-xl bg-lia-orange px-3 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
-					>Produtos, planilha e top 10</a
-				>
-				<label class="sr-only" for="period">Período do relatório</label>
-				<select
-					id="period"
-					value={data.days}
-					onchange={(event) => changePeriod(Number(event.currentTarget.value))}
-					class="rounded-xl border border-lia-line bg-white px-3 py-2.5 text-sm font-semibold text-lia-navy outline-none focus:border-lia-orange"
-				>
-					<option value="7">Últimos 7 dias</option>
-					<option value="30">Últimos 30 dias</option>
-					<option value="90">Últimos 90 dias</option>
-				</select>
-				<button
-					type="button"
-					onclick={() => invalidateAll()}
-					class="rounded-xl border border-lia-line px-3 py-2.5 text-sm font-bold text-lia-navy transition hover:border-lia-orange hover:text-lia-orange"
-				>
-					Atualizar
-				</button>
-				<form method="POST" action="/admin/logout">
-					<button
-						type="submit"
-						class="rounded-xl bg-lia-navy px-3 py-2.5 text-sm font-bold text-white transition hover:bg-lia-orange"
-					>
-						Sair
-					</button>
-				</form>
-			</div>
-		</div>
-	</header>
+	<AdminHeader active="dashboard" />
 
 	<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-		<div class="mb-7 flex flex-wrap items-end justify-between gap-3">
+		<div class="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
 			<div>
 				<p class="text-xs font-extrabold tracking-[0.18em] text-lia-orange uppercase">Analytics</p>
 				<h1 class="mt-1 text-3xl font-black tracking-tight text-lia-navy sm:text-4xl">
 					Desempenho comercial
 				</h1>
+				<p class="mt-1.5 text-sm text-lia-muted">
+					{formatDay(data.dateRange.startDate.replace(/-/g, ''))} — {formatDay(
+						data.dateRange.endDate.replace(/-/g, '')
+					)}
+				</p>
 			</div>
-			<p class="text-sm text-lia-muted">
-				{formatDay(data.dateRange.startDate.replace(/-/g, ''))} — {formatDay(
-					data.dateRange.endDate.replace(/-/g, '')
-				)}
-			</p>
+			<div class="flex flex-wrap items-center gap-2">
+				<div
+					class="flex items-center gap-1 rounded-full border border-lia-line bg-white p-1"
+					role="group"
+					aria-label="Período do relatório"
+				>
+					{#each [7, 30, 90] as days (days)}
+						<button
+							type="button"
+							onclick={() => changePeriod(days)}
+							aria-pressed={data.days === days}
+							class="rounded-full px-3.5 py-1.5 text-sm font-bold whitespace-nowrap focus-ring transition {data.days ===
+							days
+								? 'bg-lia-navy text-white shadow-sm'
+								: 'text-lia-muted hover:bg-lia-cream hover:text-lia-navy'}"
+						>
+							{days} dias
+						</button>
+					{/each}
+				</div>
+				<button
+					type="button"
+					onclick={() => invalidateAll()}
+					class="flex items-center gap-1.5 rounded-full border border-lia-line bg-white px-3.5 py-2 text-sm font-bold text-lia-navy focus-ring transition hover:border-lia-orange/50 hover:text-lia-orange"
+				>
+					<RefreshCw size={15} aria-hidden="true" />
+					Atualizar
+				</button>
+			</div>
 		</div>
 
 		<section class="live" aria-labelledby="live-heading">
@@ -376,7 +359,7 @@
 
 			{#if liveStatus === 'pending'}
 				<p class="live-note" role="status">
-					Integração do GA4 pendente: faltam as credenciais da Data API neste Worker.
+					Tempo real aguardando as credenciais do GA4 — o passo a passo está no cartão abaixo.
 				</p>
 			{:else if liveStatus === 'loading' && !live}
 				<p class="live-note" role="status">Carregando dados em tempo real…</p>
@@ -461,17 +444,72 @@
 				class="rounded-3xl border border-amber-200 bg-white p-6 shadow-sm sm:p-8"
 				role="status"
 			>
-				<div
-					class="flex size-12 items-center justify-center rounded-2xl bg-amber-100 text-xl text-amber-800"
-				>
-					!
+				<div class="flex flex-wrap items-start gap-4">
+					<div
+						class="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700"
+					>
+						<TriangleAlert size={22} aria-hidden="true" />
+					</div>
+					<div class="min-w-0 flex-1">
+						<h2 class="text-xl font-black tracking-tight text-lia-navy">
+							Falta conectar o GA4 neste painel
+						</h2>
+						<p class="mt-1.5 max-w-2xl text-sm leading-6 text-lia-muted">
+							A loja já envia os eventos para a propriedade <strong>G-LE7LEHM879</strong>; o que
+							falta é a credencial de leitura (Data API) neste Worker para o painel mostrar os
+							números. Nenhum dado de demonstração é exibido enquanto isso.
+						</p>
+					</div>
 				</div>
-				<h2 class="mt-4 text-xl font-black text-lia-navy">Integração do GA4 pendente</h2>
-				<p class="mt-2 max-w-2xl text-sm leading-6 text-lia-muted">
-					O painel está protegido e pronto, mas ainda não há credenciais válidas da Data API neste
-					Worker. Configure os secrets de relatório e as permissões descritas no guia de ativação
-					para carregar dados reais. Nenhum dado de demonstração é exibido.
-				</p>
+
+				<ul class="mt-6 grid gap-2 sm:grid-cols-2" aria-label="Credenciais do GA4">
+					{#each [{ label: 'ID numérico da propriedade GA4', secret: 'GA4_PROPERTY_ID', ok: data.ga4Setup.propertyId }, { label: 'E-mail da conta de serviço', secret: 'GA4_SERVICE_ACCOUNT_EMAIL', ok: data.ga4Setup.serviceAccountEmail }, { label: 'Chave privada da conta de serviço', secret: 'GA4_SERVICE_ACCOUNT_PRIVATE_KEY', ok: data.ga4Setup.serviceAccountKey }, { label: 'Token interno do painel', secret: 'GA4_DASHBOARD_TOKEN', ok: data.ga4Setup.dashboardToken }] as item (item.secret)}
+						<li
+							class="flex items-center gap-3 rounded-2xl border px-4 py-3 {item.ok
+								? 'border-emerald-200 bg-emerald-50'
+								: 'border-lia-line bg-lia-cream'}"
+						>
+							<span
+								class="grid size-6 shrink-0 place-items-center rounded-full {item.ok
+									? 'bg-emerald-600 text-white'
+									: 'bg-white text-lia-muted ring-1 ring-lia-line'}"
+							>
+								{#if item.ok}<Check size={14} strokeWidth={3} aria-hidden="true" />{:else}<X
+										size={14}
+										aria-hidden="true"
+									/>{/if}
+							</span>
+							<span class="min-w-0">
+								<strong class="block truncate text-sm font-bold text-lia-navy">{item.label}</strong>
+								<code class="text-xs text-lia-muted">{item.secret}</code>
+							</span>
+							<span
+								class="ml-auto shrink-0 text-xs font-extrabold tracking-wide uppercase {item.ok
+									? 'text-emerald-700'
+									: 'text-amber-700'}"
+							>
+								{item.ok ? 'Pronto' : 'Falta'}
+							</span>
+						</li>
+					{/each}
+				</ul>
+
+				<ol class="mt-6 list-decimal space-y-2 pl-5 text-sm leading-6 text-lia-muted">
+					<li>
+						Na conta Google da loja, crie a conta de serviço e baixe a chave JSON (roteiro curto em <code
+							>docs/ga4-reporting.md</code
+						>).
+					</li>
+					<li>
+						Adicione o e-mail da conta de serviço como <strong>Leitor</strong> na propriedade do GA4.
+					</li>
+					<li>
+						Rode <code
+							>node scripts/configurar-ga4.mjs --chave caminho/da-chave.json --propriedade
+							ID_NUMERICO</code
+						> — o script grava os secrets sem mostrar os valores.
+					</li>
+				</ol>
 			</section>
 		{:else if report.state === 'error'}
 			<section class="rounded-3xl border border-red-200 bg-white p-6 shadow-sm" role="alert">
