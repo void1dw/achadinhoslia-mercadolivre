@@ -3,6 +3,7 @@
 	import { ExternalLink, Heart } from '@lucide/svelte';
 	import { isCountableProductClick } from '../analytics';
 	import { money, priceLabel } from '../format';
+	import { productPath } from '../products';
 	import type { ShowcaseProduct } from '../types';
 
 	type Props = {
@@ -79,9 +80,7 @@
 			</div>
 		</div>
 	</a>
-	<a class="details-link focus-ring" href={`/produto/${encodeURIComponent(product.id)}`}>
-		Detalhes do produto
-	</a>
+	<a class="details-link focus-ring" href={productPath(product)}> Detalhes do produto </a>
 	{#if onfavorite}
 		<button
 			type="button"

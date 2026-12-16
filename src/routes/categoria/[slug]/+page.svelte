@@ -10,6 +10,7 @@
 	import CategoryChips from '../../../lib/components/CategoryChips.svelte';
 	import { categoryChain, isInCategory } from '../../../lib/categories';
 	import { jsonLdScript } from '../../../lib/json-ld';
+	import { productPath } from '../../../lib/products';
 	import { fetchProductFeed } from '../../../lib/product-feed';
 	import { SOCIAL_IMAGE } from '../../../lib/seo';
 	import { toast } from '../../../lib/toast.svelte';
@@ -49,6 +50,15 @@
 				url: canonical,
 				inLanguage: 'pt-BR',
 				isPartOf: { '@type': 'WebSite', name: 'Achadinhos da Lia', url: PUBLIC_SITE_URL }
+			},
+			{
+				'@type': 'ItemList',
+				itemListElement: data.items.slice(0, 24).map((item, index) => ({
+					'@type': 'ListItem',
+					position: index + 1,
+					name: item.name,
+					url: new URL(productPath(item), PUBLIC_SITE_URL).toString()
+				}))
 			}
 		]
 	});

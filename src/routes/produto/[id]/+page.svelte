@@ -8,13 +8,12 @@
 	import { PUBLIC_SITE_URL } from '../../../lib/config';
 	import { money, priceLabel } from '../../../lib/format';
 	import { jsonLdScript } from '../../../lib/json-ld';
+	import { productPath } from '../../../lib/products';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	const product = $derived(data.product);
-	const canonical = $derived(
-		new URL(`/produto/${encodeURIComponent(product.id)}`, PUBLIC_SITE_URL).toString()
-	);
+	const canonical = $derived(new URL(productPath(product), PUBLIC_SITE_URL).toString());
 	const storeLabel = $derived(
 		affiliateStore(product.url) === 'shopee'
 			? 'Shopee'

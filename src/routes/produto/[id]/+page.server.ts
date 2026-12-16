@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { toShowcase } from '../../../lib/products';
+import { productIdFromParam, productPath, toShowcase } from '../../../lib/products';
 import { publicCacheControl } from '../../../lib/server/feed';
 import { getProductById, listRelatedProducts } from '../../../lib/server/product-store';
 
@@ -11,11 +11,15 @@ export const load: PageServerLoad = async ({ params, setHeaders }) => {
 		setHeaders({ 'cache-control': 'no-store' });
 		error(503, 'Catálogo temporariamente indisponível');
 	}
-	const product = await getProductById(db, params.id);
+	const product = await getProductById(db, productIdFromParam(params.id));
 	const showcase = product ? toShowcase([product])[0] : undefined;
 	if (!product || !showcase) {
 		setHeaders({ 'cache-control': 'no-store' });
 		error(404, 'Produto não encontrado');
+	}
+	// URL antiga (só id) ou slug desatualizado: 301 para a canônica com slug.
+	if (`/produto/${params.id}` !== productPath(product)) {
+		redirect(301, productPath(product));
 	}
 
 	const related = toShowcase(

@@ -42,6 +42,12 @@
 				name: 'Achadinhos da Lia',
 				url: PUBLIC_SITE_URL,
 				logo: new URL('/achadinhoslia-logo-header.webp', PUBLIC_SITE_URL).toString(),
+				sameAs: [
+					'https://www.instagram.com/liaachadinhosedescontos/',
+					'https://www.tiktok.com/@liaachadinhosedescontos',
+					'https://www.youtube.com/@AchadinhoseDescontosLia',
+					'https://www.facebook.com/profile.php?id=61595450194270'
+				],
 				image: new URL(SOCIAL_IMAGE.path, PUBLIC_SITE_URL).toString()
 			},
 			{
@@ -50,7 +56,15 @@
 				name: 'Achadinhos da Lia',
 				url: PUBLIC_SITE_URL,
 				inLanguage: 'pt-BR',
-				publisher: { '@id': `${PUBLIC_SITE_URL}#organization` }
+				publisher: { '@id': `${PUBLIC_SITE_URL}#organization` },
+				potentialAction: {
+					'@type': 'SearchAction',
+					target: {
+						'@type': 'EntryPoint',
+						urlTemplate: `${PUBLIC_SITE_URL}catalogo?q={search_term_string}`
+					},
+					'query-input': 'required name=search_term_string'
+				}
 			}
 		]
 	};

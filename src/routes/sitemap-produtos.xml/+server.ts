@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { PUBLIC_SITE_URL } from '../../lib/config';
+import { productPath } from '../../lib/products';
 import { buildUrlset, SITEMAP_HEADERS, type SitemapUrl } from '../../lib/sitemap';
 import type { RequestHandler } from './$types';
 
@@ -15,13 +16,13 @@ export const GET: RequestHandler = async () => {
 	try {
 		const result = await db
 			.prepare(
-				`SELECT id, substr(updated_at, 1, 10) AS lastmod FROM products
+				`SELECT id, name, substr(updated_at, 1, 10) AS lastmod FROM products
 				 WHERE category_id IS NOT NULL AND category_id != ''
 				 ORDER BY published_at DESC, id ASC LIMIT 50000`
 			)
-			.all<{ id: string; lastmod: string | null }>();
+			.all<{ id: string; name: string; lastmod: string | null }>();
 		const urls: SitemapUrl[] = result.results.map((row) => ({
-			url: new URL(`/produto/${encodeURIComponent(row.id)}`, PUBLIC_SITE_URL).toString(),
+			url: new URL(productPath(row), PUBLIC_SITE_URL).toString(),
 			lastmod: row.lastmod ?? undefined
 		}));
 		return new Response(buildUrlset(urls), { headers: SITEMAP_HEADERS });

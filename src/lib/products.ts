@@ -113,3 +113,24 @@ export function featuredHighlights(
 	const fill = items.filter((item) => !markedIds.has(item.id)).sort(byNewest);
 	return [...marked, ...fill].slice(0, count);
 }
+
+/** Slug legível do nome para a URL do produto (sem acento, máx. 60 chars). */
+export function productSlug(name: string): string {
+	const slug = normalizeText(name)
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '')
+		.slice(0, 60)
+		.replace(/-+$/g, '');
+	return slug || 'produto';
+}
+
+/** Caminho canônico da página do produto: /produto/<slug>--<id>. */
+export function productPath(product: { id: string; name: string }): string {
+	return `/produto/${productSlug(product.name)}--${encodeURIComponent(product.id)}`;
+}
+
+/** Extrai o id de um parâmetro /produto/... (aceita o id puro, formato antigo). */
+export function productIdFromParam(param: string): string {
+	const separator = param.lastIndexOf('--');
+	return separator >= 0 ? param.slice(separator + 2) : param;
+}
