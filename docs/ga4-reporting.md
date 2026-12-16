@@ -1,48 +1,64 @@
-# GA4 reporting setup
+# GA4 no painel — como conectar (roteiro curto)
 
-The site sends the `select_item`, `affiliate_click`, and `select_category` events to the existing GA4 property. The affiliate event fires for a product link from **any** store (Shopee, Mercado Livre or other), includes the selected product in the GA4 ecommerce `items` array, the price as `value`, only the destination hostname as `link_domain`, and the store as `affiliate_store` (`shopee`, `mercado-livre` or `outra`).
+A loja já envia os eventos (`select_item`, `affiliate_click`, `select_category`) para a
+propriedade **G-LE7LEHM879**. O painel `/admin` lê os números pela **Google Analytics
+Data API**, com uma conta de serviço. Enquanto a credencial de leitura não estiver no
+Worker `achadinhoslia-mercadolivre`, o painel mostra o cartão "Falta conectar o GA4"
+com o checklist do que falta — nenhum dado de demonstração é exibido.
 
-The private endpoint `GET /api/analytics/report` uses the Google Analytics Data API. It returns daily page views, sessions and users; daily counts for the three commercial events; session source/medium; selected products; affiliate clicks by product and domain; and category selections. Join `productSelections.itemId` to `affiliateProducts.affiliate_product_id` to compare product interest with affiliate exits. The endpoint is intentionally an API, not a public dashboard: it requires a bearer token and does not expose credentials to the browser.
+Faça tudo logado na conta Google dona da propriedade (a mesma do GA4 da loja).
 
-## Google configuration required
+## Passo a passo (uma vez só)
 
-1. In Google Cloud Console, select or create a project and enable **Google Analytics Data API**.
-2. Create a service account and a JSON key. Keep the downloaded key outside the repository.
-3. In GA4 Admin, copy the numeric **Property ID** and add the service-account email as a property user with the **Viewer** role.
-4. In GA4 Admin → **Custom definitions**, register six event-scoped custom dimensions:
-   - `link_domain` (description: affiliate destination hostname)
-   - `affiliate_product_id` (description: product ID associated with an affiliate click)
-   - `affiliate_product_name` (description: product name associated with an affiliate click)
-   - `affiliate_product_category` (description: product category associated with an affiliate click)
-   - `category_name` (description: selected site category)
-   - `affiliate_store` (description: shopee, mercado-livre or outra)
-     Custom dimensions are not retroactive and may take time to appear in reports.
-5. In Cloudflare Workers → `achadinholia` → **Settings → Variables and Secrets**, create these secrets:
-   - `GA4_PROPERTY_ID`: numeric GA4 property ID
-   - `GA4_SERVICE_ACCOUNT_EMAIL`: service-account email
-   - `GA4_SERVICE_ACCOUNT_PRIVATE_KEY`: the `private_key` value from the JSON key
-   - `GA4_DASHBOARD_TOKEN`: a new, high-entropy random secret (at least 32 random bytes)
-   - `ADMIN_USERNAME`: a unique administrator login name
-   - `ADMIN_PASSWORD`: a randomly generated password with at least 32 characters
-   - `ADMIN_SESSION_SECRET`: an independent random value with at least 32 characters for signing 8-hour sessions
-6. Keep the service account key and dashboard token out of Git, browser code, query strings, and chat. Rotate/revoke them if they are exposed.
+1. **Google Cloud** — https://console.cloud.google.com
+   - Crie (ou escolha) um projeto.
+   - Em **APIs e serviços → Biblioteca**, ative a **Google Analytics Data API**.
+   - Em **IAM e administração → Contas de serviço**, crie uma conta de serviço
+     (nome sugerido: `achadinhoslia-ga4`). Não precisa dar papel no projeto.
+   - Na conta criada: **Chaves → Adicionar chave → Criar nova chave → JSON**.
+     Guarde o arquivo baixado fora do repositório e nunca mande por chat/e-mail.
+2. **GA4** — https://analytics.google.com → **Admin**
+   - Copie o **ID numérico da propriedade** (Admin → Configurações da propriedade;
+     é um número, diferente do `G-LE7LEHM879`).
+   - Em **Gerenciamento de acesso à propriedade**, adicione o e-mail da conta de
+     serviço (termina em `.iam.gserviceaccount.com`) com o papel **Leitor**.
+   - Em **Definições personalizadas**, crie estas dimensões personalizadas de
+     **evento** (escopo: Evento). Sem elas, os relatórios por produto/domínio vêm
+     vazios; dimensão não é retroativa, então crie o quanto antes:
+     - `affiliate_store` — loja do clique (shopee / mercado-livre / outra)
+     - `link_domain` — domínio de destino do clique afiliado
+     - `affiliate_product_id`, `affiliate_product_name`, `affiliate_product_category`
+     - `category_name` — categoria selecionada
+3. **Gravar os secrets no Worker** (na pasta do projeto, com `npx wrangler whoami`
+   logado na Cloudflare da loja):
 
-Until all seven Worker secrets, the API enablement, the GA4 property permission, and all six custom dimensions are configured, the dashboard will show the protected integration-pending state or incomplete custom-dimension reports. A report that fails individually (for example, an unregistered custom dimension) returns an empty array and a message under `reports.errors.<section>`; the other sections still return data. Authentication or authorization failures against Google still return HTTP 502.
+   ```sh
+   node scripts/configurar-ga4.mjs --chave caminho/da-chave.json --propriedade ID_NUMERICO
+   ```
 
-## Administrator access
+   O script grava `GA4_PROPERTY_ID`, `GA4_SERVICE_ACCOUNT_EMAIL` e
+   `GA4_SERVICE_ACCOUNT_PRIVATE_KEY` sem mostrar os valores. O
+   `GA4_DASHBOARD_TOKEN` (token interno entre o painel e a API de relatórios) já
+   existe no Worker; para gerar um novo, acrescente `--rotacionar-token`.
 
-Open `/admin`. A server-side username/password check issues an 8-hour HMAC-signed `HttpOnly`, `Secure` (on HTTPS), `SameSite=Strict` cookie. The page server uses the report API token internally; neither that token nor Google credentials are returned to the browser. Configure a long random password and keep it distinct from the API token. For organizations with Cloudflare Zero Trust, add Cloudflare Access on a custom domain as an additional identity-aware gate.
+4. Abra **/admin**: tempo real e relatórios devem carregar. Erro de permissão =
+   e-mail da conta de serviço ainda não é Leitor na propriedade (pode levar
+   alguns minutos para propagar).
 
-The admin navigation and realtime panel load without waiting for the historical reports. Those reports stream in separately; without JavaScript, the dashboard offers a button to load them on the server instead. Errors can be retried from the dashboard.
+Para conferir só a presença dos secrets (sem ver valores):
+`node scripts/check-secrets.mjs`.
 
-## Request the report
+## Como funciona por dentro
 
-Send the dashboard token in the `Authorization` header from a trusted terminal or server. The default range is the most recent 30 days; custom dates are inclusive and limited to 90 days.
-
-```sh
-curl --fail-with-body \
-  -H "Authorization: Bearer $GA4_DASHBOARD_TOKEN" \
-  "https://achadinhoslia.com.br/api/analytics/report?startDate=2026-10-01&endDate=2026-10-26"
-```
-
-The endpoint is uncached and makes eight read-only Data API reports per request. It returns `401` for a missing/invalid token, `400` for an invalid date range, `503` when credentials are not configured, and `502` when Google OAuth or the Data API fails.
+- Endpoint privado `GET /api/analytics/report` (token Bearer, só uso interno do
+  painel): visualizações/sessões/usuários por dia, eventos comerciais, origem,
+  produtos selecionados × cliques afiliados, domínios e categorias. Intervalo
+  padrão de 30 dias, máximo de 90. Respostas: `401` token inválido, `400` data
+  inválida, `503` credenciais ausentes, `502` falha no Google.
+- Uma seção que falha sozinha (ex.: dimensão não registrada) volta vazia com
+  mensagem em `reports.errors.<secao>`; as outras seções mostram dados reais.
+- O clique afiliado dispara para **qualquer loja** e leva `affiliate_store`
+  (`shopee`, `mercado-livre` ou `outra`), preço em `value` e só o hostname em
+  `link_domain`.
+- Credenciais nunca vão para o navegador, para o Git nem para o chat. Se a chave
+  JSON vazar, revogue no Google Cloud e gere outra.

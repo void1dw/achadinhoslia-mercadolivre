@@ -7,7 +7,9 @@ const OPTIONAL = [
 	'GA4_PROPERTY_ID',
 	'GA4_SERVICE_ACCOUNT_EMAIL',
 	'GA4_SERVICE_ACCOUNT_PRIVATE_KEY',
-	'GA4_DASHBOARD_TOKEN'
+	'GA4_DASHBOARD_TOKEN',
+	'SHOPEE_APP_ID',
+	'SHOPEE_APP_SECRET'
 ];
 
 const result = spawnSync('npx', ['wrangler', 'secret', 'list', '--format', 'json'], {
