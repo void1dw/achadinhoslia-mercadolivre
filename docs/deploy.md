@@ -1,7 +1,7 @@
 # Deploy
 
-Worker publicado: **`achadinhoslia-mercadolivre`**
-(https://achadinhoslia-mercadolivre.brunomarinhomattoss2.workers.dev).
+Worker publicado: **`achadinholia`** (site oficial)
+(https://achadinhoslia.com.br).
 Banco D1: `achadinhos-catalogo`.
 
 ## Secrets

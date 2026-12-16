@@ -3,7 +3,7 @@
 A loja já envia os eventos (`select_item`, `affiliate_click`, `select_category`) para a
 propriedade **G-LE7LEHM879**. O painel `/admin` lê os números pela **Google Analytics
 Data API**, com uma conta de serviço. Enquanto a credencial de leitura não estiver no
-Worker `achadinhoslia-mercadolivre`, o painel mostra o cartão "Falta conectar o GA4"
+Worker `achadinholia` (achadinhoslia.com.br), o painel mostra o cartão "Falta conectar o GA4"
 com o checklist do que falta — nenhum dado de demonstração é exibido.
 
 Faça tudo logado na conta Google dona da propriedade (a mesma do GA4 da loja).
