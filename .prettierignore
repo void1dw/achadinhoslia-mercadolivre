@@ -3,3 +3,4 @@ build/
 node_modules/
 package-lock.json
 .backup-fundacao/
+worker-configuration.d.ts

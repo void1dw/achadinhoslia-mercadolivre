@@ -4,11 +4,15 @@ import type { Actions, PageServerLoad } from './$types';
 import {
 	ADMIN_SESSION_COOKIE,
 	ADMIN_SESSION_SECONDS,
+	clearLoginFailures,
 	createAdminSession,
 	isAdminAuthConfigured,
+	isAdminSessionValid,
+	isLoginRateLimited,
 	isSameOrigin,
-	verifyAdminCredentials,
-	verifyAdminSession
+	loginClientIp,
+	recordLoginFailure,
+	verifyAdminCredentials
 } from '../../../lib/server/admin-auth';
 
 export const load: PageServerLoad = async ({ cookies, setHeaders, request }) => {
@@ -25,7 +29,7 @@ export const load: PageServerLoad = async ({ cookies, setHeaders, request }) => 
 
 	if (
 		isAdminAuthConfigured(env) &&
-		(await verifyAdminSession(cookies.get(ADMIN_SESSION_COOKIE), env.ADMIN_SESSION_SECRET))
+		(await isAdminSessionValid(cookies.get(ADMIN_SESSION_COOKIE), env))
 	) {
 		redirect(303, '/admin');
 	}
@@ -47,12 +51,20 @@ export const actions: Actions = {
 			});
 		}
 
+		const ip = loginClientIp(request);
+		if (await isLoginRateLimited(env.CANDIDATES_DB, ip)) {
+			return fail(429, {
+				message: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
+			});
+		}
 		const form = await request.formData();
 		const username = String(form.get('username') ?? '');
 		const password = String(form.get('password') ?? '');
 		if (!verifyAdminCredentials(username, password, env)) {
+			await recordLoginFailure(env.CANDIDATES_DB, ip);
 			return fail(401, { message: 'Usuário ou senha inválidos.' });
 		}
+		await clearLoginFailures(env.CANDIDATES_DB, ip);
 
 		const sessionSecret = env.ADMIN_SESSION_SECRET;
 		if (!sessionSecret) {
@@ -60,7 +72,7 @@ export const actions: Actions = {
 				message: 'A autenticação administrativa ainda não está configurada corretamente.'
 			});
 		}
-		const session = await createAdminSession(sessionSecret);
+		const session = await createAdminSession(sessionSecret, env.CANDIDATES_DB);
 		cookies.set(ADMIN_SESSION_COOKIE, session, {
 			path: '/admin',
 			httpOnly: true,

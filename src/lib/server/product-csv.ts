@@ -1,4 +1,5 @@
 import { CATEGORY_BY_ID, categoryChain, resolveCategory } from '../categories';
+import { parsePrice as parsePriceText } from '../format';
 import { FEATURED_LIMIT, priceRangeError } from '../products';
 import type { Product } from '../types';
 
@@ -122,11 +123,13 @@ export type CsvImportParse = {
 };
 
 /** Divide o texto em registros respeitando aspas, quebras dentro de aspas e BOM. */
-function splitRecords(text: string, delimiter: string): string[][] {
-	const records: string[][] = [];
+function splitRecords(text: string, delimiter: string): { cells: string[]; line: number }[] {
+	const records: { cells: string[]; line: number }[] = [];
 	let record: string[] = [];
 	let cell = '';
 	let quoted = false;
+	let physicalLine = 1;
+	let recordLine = 1;
 	const source = text.replace(/^\uFEFF/, '');
 	for (let index = 0; index < source.length; index += 1) {
 		const char = source[index];
@@ -139,6 +142,7 @@ function splitRecords(text: string, delimiter: string): string[][] {
 					quoted = false;
 				}
 			} else {
+				if (char === '\n') physicalLine += 1;
 				cell += char;
 			}
 		} else if (char === '"' && cell === '') {
@@ -150,15 +154,17 @@ function splitRecords(text: string, delimiter: string): string[][] {
 			if (char === '\r' && source[index + 1] === '\n') index += 1;
 			record.push(cell);
 			cell = '';
-			records.push(record);
+			records.push({ cells: record, line: recordLine });
 			record = [];
+			physicalLine += 1;
+			recordLine = physicalLine;
 		} else {
 			cell += char;
 		}
 	}
 	if (cell !== '' || record.length > 0) {
 		record.push(cell);
-		records.push(record);
+		records.push({ cells: record, line: recordLine });
 	}
 	return records;
 }
@@ -175,9 +181,8 @@ function parsePrice(raw: string, label: string, required: boolean): number | und
 		if (required) throw new Error(`${label} é obrigatório.`);
 		return undefined;
 	}
-	const normalized = text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
-	const value = Number(normalized);
-	if (!Number.isFinite(value) || value <= 0 || value > 1_000_000)
+	const value = parsePriceText(text);
+	if (value === undefined || value <= 0 || value > 1_000_000)
 		throw new Error(`${label} inválido: "${raw.trim()}".`);
 	return Math.round(value * 100) / 100;
 }
@@ -239,7 +244,8 @@ export function parseProductsCsv(
 	const generateId = options.generateId ?? (() => `manual-${crypto.randomUUID()}`);
 	const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
 	const records = splitRecords(text, detectDelimiter(firstLine));
-	const [header, ...rows] = records;
+	const [headerRecord, ...rowRecords] = records;
+	const header = headerRecord?.cells;
 	if (!header) throw new Error('Planilha vazia: nenhum cabeçalho encontrado.');
 
 	const columnIndex = new Map<string, number>();
@@ -267,8 +273,7 @@ export function parseProductsCsv(
 	const seenRanks = new Map<number, number>();
 	let totalRows = 0;
 
-	rows.forEach((row, rowIndex) => {
-		const line = rowIndex + 2; // linha 1 = cabeçalho
+	rowRecords.forEach(({ cells: row, line }) => {
 		if (row.every((value) => value.trim() === '')) return;
 		totalRows += 1;
 		try {
@@ -292,8 +297,13 @@ export function parseProductsCsv(
 			const publishedRaw = cell(row, 'publicado_em');
 			let publishedAt: string | undefined;
 			if (publishedRaw) {
-				if (!/^\d{4}-\d{2}-\d{2}$/.test(publishedRaw))
-					throw new Error(`publicado_em deve ser AAAA-MM-DD: "${publishedRaw}".`);
+				const parsedDate = new Date(`${publishedRaw}T00:00:00Z`);
+				if (
+					!/^\d{4}-\d{2}-\d{2}$/.test(publishedRaw) ||
+					Number.isNaN(parsedDate.getTime()) ||
+					parsedDate.toISOString().slice(0, 10) !== publishedRaw
+				)
+					throw new Error(`publicado_em deve ser uma data válida AAAA-MM-DD: "${publishedRaw}".`);
 				publishedAt = publishedRaw;
 			}
 
@@ -308,16 +318,17 @@ export function parseProductsCsv(
 					throw new Error(
 						`destaque_top10 ${rank} repetido (já usado na linha ${firstLineWithRank}).`
 					);
-				seenRanks.set(rank, line);
 				featuredRank = rank;
 			}
 
 			const id = cell(row, 'id') || generateId();
 			if (id.length > 200) throw new Error('id muito longo (máximo 200 caracteres).');
 			if (seenIds.has(id)) throw new Error(`id repetido na planilha: "${id}".`);
-			seenIds.add(id);
 			if (seenUrls.has(url)) throw new Error('link repetido na planilha.');
+			// Só consome id/link/posição depois de todas as validações da linha.
+			seenIds.add(id);
 			seenUrls.add(url);
+			if (featuredRank !== undefined) seenRanks.set(featuredRank, line);
 
 			entries.push({
 				line,

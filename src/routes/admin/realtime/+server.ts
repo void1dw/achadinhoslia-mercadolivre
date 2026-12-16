@@ -4,7 +4,7 @@ import type { RequestHandler } from './$types';
 import {
 	ADMIN_SESSION_COOKIE,
 	isAdminAuthConfigured,
-	verifyAdminSession
+	isAdminSessionValid
 } from '../../../lib/server/admin-auth';
 import { Ga4ReportingError, getGa4Realtime } from '../../../lib/server/ga4-reporting';
 
@@ -16,7 +16,7 @@ const headers = {
 export const GET: RequestHandler = async ({ cookies }) => {
 	if (
 		!isAdminAuthConfigured(env) ||
-		!(await verifyAdminSession(cookies.get(ADMIN_SESSION_COOKIE), env.ADMIN_SESSION_SECRET))
+		!(await isAdminSessionValid(cookies.get(ADMIN_SESSION_COOKIE), env))
 	) {
 		return json({ error: 'Unauthorized.' }, { status: 401, headers });
 	}

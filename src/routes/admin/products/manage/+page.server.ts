@@ -17,8 +17,10 @@ import {
 	listFeatured,
 	moveFeatured,
 	removeFromFeatured,
+	PRODUCT_FILTERS,
 	searchProducts,
-	type ManualProductInput
+	type ManualProductInput,
+	type ProductFilter
 } from '../../../../lib/server/catalog-admin';
 import { catalogStats, getProductById, updateProduct } from '../../../../lib/server/product-store';
 import {
@@ -64,13 +66,23 @@ export const load: PageServerLoad = async ({ cookies, request, setHeaders, url }
 	try {
 		const q = url.searchParams.get('q') ?? '';
 		const [list, featured, stats] = await Promise.all([
-			searchProducts(db, q, Number(url.searchParams.get('page') ?? 1)),
+			searchProducts(
+				db,
+				q,
+				Number(url.searchParams.get('page') ?? 1),
+				PRODUCT_FILTERS.includes(url.searchParams.get('filtro') as ProductFilter)
+					? (url.searchParams.get('filtro') as ProductFilter)
+					: 'todos'
+			),
 			listFeatured(db),
 			catalogStats(db)
 		]);
 		return {
 			state: 'ready' as const,
 			q,
+			filtro: PRODUCT_FILTERS.includes(url.searchParams.get('filtro') as ProductFilter)
+				? (url.searchParams.get('filtro') as ProductFilter)
+				: ('todos' as const),
 			list,
 			featured,
 			stats,

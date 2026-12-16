@@ -1,4 +1,6 @@
 import { CATEGORIES, CATEGORY_BY_ID, categoryChain, resolveCategory } from '../categories';
+import { affiliateStore } from '../analytics';
+import { parsePrice as parsePriceText } from '../format';
 import { FEATURED_LIMIT, priceRangeError } from '../products';
 import type { Product } from '../types';
 import { createCatalogBackup, type CatalogBackupInfo } from './catalog-backup';
@@ -44,9 +46,8 @@ function parseMoney(raw: string | undefined, label: string, required: boolean): 
 		if (required) throw new CatalogAdminError(`${label} é obrigatório.`);
 		return undefined;
 	}
-	const normalized = text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text;
-	const value = Number(normalized);
-	if (!Number.isFinite(value) || value <= 0 || value > 1_000_000)
+	const value = parsePriceText(text);
+	if (value === undefined || value <= 0 || value > 1_000_000)
 		throw new CatalogAdminError(`${label} inválido.`);
 	return Math.round(value * 100) / 100;
 }
@@ -187,21 +188,48 @@ function toListItem(product: Product): ProductListItem {
 
 export const PAGE_SIZE = 20;
 
+export const PRODUCT_FILTERS = [
+	'todos',
+	'top10',
+	'ocultos',
+	'shopee',
+	'mercado-livre',
+	'outra'
+] as const;
+export type ProductFilter = (typeof PRODUCT_FILTERS)[number];
+
 export async function searchProducts(
 	db: D1Database,
 	query: string,
-	page: number
+	page: number,
+	filter: ProductFilter = 'todos'
 ): Promise<{ items: ProductListItem[]; total: number; page: number; pages: number }> {
 	const all = await listProducts(db);
 	const term = query.trim().toLowerCase();
-	const filtered = term
-		? all.filter(
-				(product) =>
-					product.name.toLowerCase().includes(term) ||
-					product.id.toLowerCase() === term ||
-					product.category.toLowerCase().includes(term)
+	const filtered = all.filter((product) => {
+		if (
+			term &&
+			!(
+				product.name.toLowerCase().includes(term) ||
+				product.id.toLowerCase() === term ||
+				product.category.toLowerCase().includes(term) ||
+				product.url.toLowerCase().includes(term)
 			)
-		: all;
+		)
+			return false;
+		switch (filter) {
+			case 'top10':
+				return product.featuredRank !== undefined;
+			case 'ocultos':
+				return toListItem(product).hiddenFromShowcase;
+			case 'shopee':
+			case 'mercado-livre':
+			case 'outra':
+				return affiliateStore(product.url) === filter;
+			default:
+				return true;
+		}
+	});
 	const total = filtered.length;
 	const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 	const safePage = Math.min(Math.max(1, Math.floor(page) || 1), pages);

@@ -136,3 +136,26 @@ test('preço anterior: sem desconto inflado, sem menor/igual, sem intervalo pela
 	assert.equal(discountPercent(product('x', { price: 10, previousPrice: 200 })), null);
 	assert.equal(discountPercent(product('y', { price: 50, previousPrice: 100 })), 50);
 });
+
+test('preço pt-BR com milhar sem vírgula não vira centavos', async () => {
+	const { parseProductsCsv } = await import('../src/lib/server/product-csv.ts');
+	const csv = [
+		'id;nome;categoria_id;preco;imagem;link;publicado_em;destaque_top10',
+		'x1;Ar-condicionado split;eletronicos;1.299;https://example.com/a.jpg;https://s.shopee.com.br/a;2026-02-30;1',
+		'x2;Ventilador;eletronicos;199,90;https://example.com/b.jpg;https://s.shopee.com.br/b;2026-12-01;1'
+	].join('\n');
+	const parsed = parseProductsCsv(csv);
+	// Linha 1: data inválida (30/02) — e não consome a posição 1 do top 10.
+	assert.equal(parsed.errors.length, 1);
+	assert.match(parsed.errors[0].reason, /data válida/);
+	assert.equal(parsed.entries.length, 1);
+	assert.equal(parsed.entries[0].product.featuredRank, 1);
+
+	const ok = parseProductsCsv(
+		[
+			'id;nome;categoria_id;preco;imagem;link',
+			'x1;Ar-condicionado split;eletronicos;1.299;https://example.com/a.jpg;https://s.shopee.com.br/a'
+		].join('\n')
+	);
+	assert.equal(ok.entries[0].product.price, 1299);
+});

@@ -29,6 +29,8 @@
 		onproductclick
 	}: Props = $props();
 
+	let imageFailed = $state(false);
+
 	function handleProductClick(event: MouseEvent) {
 		if (!isCountableProductClick(event)) return;
 		onview?.(product.id);
@@ -48,7 +50,8 @@
 	>
 		<div class="thumb">
 			<img
-				src={product.image}
+				src={imageFailed ? '/achadinhoslia-logo-header.webp' : product.image}
+				onerror={() => (imageFailed = true)}
 				alt=""
 				loading={index < 4 ? 'eager' : 'lazy'}
 				fetchpriority={index === 0 ? 'high' : 'auto'}

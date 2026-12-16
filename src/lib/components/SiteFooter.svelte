@@ -1,4 +1,6 @@
 <script lang="ts">
+	/* eslint-disable svelte/no-navigation-without-resolve -- WhatsApp é externo; privacidade é rota fixa. */
+	import { resolve } from '$app/paths';
 	import { ArrowUp, Cloud, Eye, ShieldCheck, ShoppingBag, Sparkles } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { WHATSAPP_GROUP_URL } from '../config';
@@ -29,6 +31,8 @@
 					>
 						Grupo de ofertas no WhatsApp
 					</a>
+					<a class="footer-group focus-ring" href={resolve('/privacidade')}>Privacidade e cookies</a
+					>
 				</div>
 			</div>
 			<a class="back-top focus-ring" href="#top" aria-label="Voltar ao topo">

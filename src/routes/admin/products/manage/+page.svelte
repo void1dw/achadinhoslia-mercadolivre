@@ -641,10 +641,23 @@
 						<input
 							name="q"
 							value={data.q}
-							placeholder="Buscar por nome, categoria ou id"
+							placeholder="Buscar por nome, categoria, id ou link"
 							class="w-full rounded-full border border-lia-line bg-white py-2.5 pr-4 pl-10 text-sm text-lia-navy transition outline-none placeholder:text-lia-muted/70 focus:border-lia-orange focus:ring-2 focus:ring-lia-orange/20"
 						/>
 					</label>
+					<select
+						name="filtro"
+						value={data.filtro}
+						aria-label="Filtrar produtos"
+						class="rounded-full border border-lia-line bg-white px-3 py-2.5 text-sm font-bold text-lia-navy outline-none focus:border-lia-orange"
+					>
+						<option value="todos">Todos</option>
+						<option value="top10">Top 10</option>
+						<option value="ocultos">Fora da vitrine</option>
+						<option value="shopee">Shopee</option>
+						<option value="mercado-livre">Mercado Livre</option>
+						<option value="outra">Outras lojas</option>
+					</select>
 					<button class={button}>Buscar</button>
 				</form>
 				<ul class="mt-4 divide-y divide-lia-line">

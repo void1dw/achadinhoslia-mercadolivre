@@ -4,7 +4,7 @@ import type { PageServerLoad } from './$types';
 import {
 	ADMIN_SESSION_COOKIE,
 	isAdminAuthConfigured,
-	verifyAdminSession
+	isAdminSessionValid
 } from '../../lib/server/admin-auth';
 import { loadAdminReport } from '../../lib/server/admin-report';
 
@@ -32,7 +32,7 @@ export const load: PageServerLoad = async ({ cookies, fetch, setHeaders, url }) 
 
 	if (
 		!isAdminAuthConfigured(env) ||
-		!(await verifyAdminSession(cookies.get(ADMIN_SESSION_COOKIE), env.ADMIN_SESSION_SECRET))
+		!(await isAdminSessionValid(cookies.get(ADMIN_SESSION_COOKIE), env))
 	) {
 		redirect(303, '/admin/login');
 	}

@@ -29,7 +29,10 @@
 			hovering = false;
 			update();
 		};
-		const focusIn = () => { focused = true; update(); };
+		const focusIn = () => {
+			focused = true;
+			update();
+		};
 		const focusOut = (event: FocusEvent) => {
 			focused = event.relatedTarget instanceof Node && element.contains(event.relatedTarget);
 			update();
@@ -150,9 +153,24 @@
 	}
 	.stars-near {
 		background-image:
-			radial-gradient(circle at 24px 52px, #fff 0 1.1px, rgb(255 255 255 / 25%) 2.6px, transparent 3.6px),
-			radial-gradient(circle at 142px 120px, #ffe9a8 0 1.2px, rgb(251 198 25 / 28%) 2.8px, transparent 3.8px),
-			radial-gradient(circle at 86px 14px, #fff 0 1px, rgb(255 255 255 / 20%) 2.4px, transparent 3.4px);
+			radial-gradient(
+				circle at 24px 52px,
+				#fff 0 1.1px,
+				rgb(255 255 255 / 25%) 2.6px,
+				transparent 3.6px
+			),
+			radial-gradient(
+				circle at 142px 120px,
+				#ffe9a8 0 1.2px,
+				rgb(251 198 25 / 28%) 2.8px,
+				transparent 3.8px
+			),
+			radial-gradient(
+				circle at 86px 14px,
+				#fff 0 1px,
+				rgb(255 255 255 / 20%) 2.4px,
+				transparent 3.4px
+			);
 		background-size: 173px 149px;
 		animation: twinkle-layer 3.8s ease-in-out -1.7s infinite;
 	}

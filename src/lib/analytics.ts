@@ -129,10 +129,6 @@ export function trackProductListClick(
 	sendAffiliateClick(product);
 }
 
-export function trackAffiliateClick(product: ShowcaseProduct): void {
-	sendAffiliateClick(product);
-}
-
 export function trackCategorySelection(categoryName: string): void {
 	sendEvent('select_category', { category_name: categoryName });
 }

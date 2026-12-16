@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { ActionData, PageData } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -13,7 +14,9 @@
 	<section
 		class="w-full max-w-md rounded-3xl border border-lia-line bg-white p-7 shadow-xl shadow-lia-navy/5 sm:p-9"
 	>
-		<a href="/" class="text-sm font-bold text-lia-orange hover:underline">← Voltar à loja</a>
+		<a href={resolve('/')} class="text-sm font-bold text-lia-orange hover:underline"
+			>← Voltar à loja</a
+		>
 		<div class="mt-7 text-center">
 			<img
 				src="/lia-admin.webp"

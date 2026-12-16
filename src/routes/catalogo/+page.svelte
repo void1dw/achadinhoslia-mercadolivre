@@ -43,8 +43,13 @@
 	const pageUrl = $derived(
 		isFiltered ? canonical : new URL(catalogHref(data.query), PUBLIC_SITE_URL).toString()
 	);
-	const description =
-		'Catálogo completo da Achadinhos da Lia: busque e filtre todos os produtos, incluindo os achadinhos selecionados.';
+	const pageSuffix = $derived(
+		data.query.page > 1 ? ` — página ${data.query.page} de ${data.pageCount}` : ''
+	);
+	const title = $derived(`Catálogo completo${pageSuffix} | Achadinhos da Lia`);
+	const description = $derived(
+		`Catálogo completo da Achadinhos da Lia${pageSuffix}: busque e filtre todos os produtos, incluindo os achadinhos selecionados.`
+	);
 
 	/* Números de página próximos da atual, com a primeira e a última sempre acessíveis. */
 	const pages = $derived.by(() => {
@@ -60,14 +65,14 @@
 </script>
 
 <svelte:head>
-	<title>Catálogo completo | Achadinhos da Lia</title>
+	<title>{title}</title>
 	<meta name="description" content={description} />
 	<link rel="canonical" href={pageUrl} />
 	<meta name="robots" content={isFiltered ? 'noindex, follow' : 'index, follow'} />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="Achadinhos da Lia" />
 	<meta property="og:locale" content="pt_BR" />
-	<meta property="og:title" content="Catálogo completo | Achadinhos da Lia" />
+	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={pageUrl} />
 	<meta property="og:image" content={new URL(SOCIAL_IMAGE.path, PUBLIC_SITE_URL).toString()} />
@@ -75,7 +80,7 @@
 	<meta property="og:image:height" content={String(SOCIAL_IMAGE.height)} />
 	<meta property="og:image:alt" content={SOCIAL_IMAGE.alt} />
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" content="Catálogo completo | Achadinhos da Lia" />
+	<meta name="twitter:title" content={title} />
 	<meta name="twitter:description" content={description} />
 	<meta name="twitter:image" content={new URL(SOCIAL_IMAGE.path, PUBLIC_SITE_URL).toString()} />
 	<meta name="twitter:image:alt" content={SOCIAL_IMAGE.alt} />

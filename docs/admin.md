@@ -6,8 +6,11 @@ rotina pede sem mexer em código nem no banco direto:
 - `/admin` — desempenho comercial (GA4).
 - `/admin/products/manage` — produtos, planilha, top 10 e busca na Shopee.
 
-A autenticação é a mesma de sempre (usuário/senha de secret + cookie de sessão de
-8h). Não há outro acesso: exportação, importação e Shopee exigem a sessão válida.
+A autenticação é usuário/senha de secret + cookie de sessão de 8h registrada no
+banco: sair (logout) revoga a sessão de verdade, e 10 senhas erradas em 15
+minutos bloqueiam novas tentativas daquele IP por um tempo. Não há outro
+acesso: exportação, importação e Shopee exigem a sessão válida. A lista de
+produtos filtra por top 10, fora da vitrine e loja, e a busca aceita link.
 
 ## Produtos
 

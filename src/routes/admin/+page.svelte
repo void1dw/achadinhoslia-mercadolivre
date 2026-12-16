@@ -1,4 +1,5 @@
 <script lang="ts">
+	/* eslint-disable svelte/prefer-svelte-reactivity -- Map/Date locais de cálculo em $derived, não estado. */
 	import { onMount, untrack } from 'svelte';
 	import { invalidateAll, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -40,7 +41,7 @@
 				headers: { accept: 'application/json' }
 			});
 			if (response.status === 401) {
-				await goto('/admin/login');
+				await goto(resolve('/admin/login'));
 				return;
 			}
 			if (response.status === 503) {
@@ -317,7 +318,8 @@
 	);
 
 	async function changePeriod(days: number) {
-		await goto(`/admin?days=${days}`);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() + query string
+		await goto(resolve('/admin') + `?days=${days}`);
 	}
 </script>
 
@@ -625,7 +627,7 @@
 							<line x1="32" y1="210" x2="768" y2="210" class="grid-line" />
 							<polyline points={chartViews} class="chart-line chart-line-views" />
 							<polyline points={chartClicks} class="chart-line chart-line-clicks" />
-							{#each chartPoints as point, index}
+							{#each chartPoints as point, index (point.label)}
 								{#if chartPoints.length <= 7 || index === 0 || index === Math.floor(chartPoints.length / 2) || index === chartPoints.length - 1}
 									<text x={point.x} y="239" text-anchor="middle" class="chart-label"
 										>{point.label}</text
@@ -728,7 +730,7 @@
 									></thead
 								>
 								<tbody>
-									{#each sources as source, index}
+									{#each sources as source (`${value(source, 'sessionSource')}|${value(source, 'sessionMedium')}`)}
 										<tr>
 											<td
 												><strong>{value(source, 'sessionSource') || '(direct)'}</strong><small
@@ -762,7 +764,7 @@
 					</div>
 					{#if stores.length}
 						<div class="space-y-4">
-							{#each stores as store}
+							{#each stores as store (value(store, 'customEvent:affiliate_store'))}
 								{@const name = storeLabel(value(store, 'customEvent:affiliate_store'))}
 								{@const clicks = count(store, 'eventCount')}
 								<div>
@@ -803,7 +805,7 @@
 					</div>
 					{#if pages.length}
 						<div class="space-y-4">
-							{#each pages as page}
+							{#each pages as page (value(page, 'pagePath'))}
 								{@const path = value(page, 'pagePath')}
 								{@const clicks = count(page, 'eventCount')}
 								<div>

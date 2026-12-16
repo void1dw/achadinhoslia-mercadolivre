@@ -128,8 +128,8 @@
 			{:else if partial}
 				Mostrando {shownCount} de {total} produtos
 			{:else}
-				Mostrando {shownCount} de {items.length} produtos{#if items.length !== total}{' '}(filtrados
-					de {total}){/if}
+				Mostrando {shownCount} de {items.length} produtos{#if items.length !== total}
+					(filtrados de {total}){/if}
 			{/if}
 		</p>
 

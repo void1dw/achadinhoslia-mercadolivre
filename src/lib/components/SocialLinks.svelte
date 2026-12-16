@@ -1,4 +1,5 @@
 <script lang="ts">
+	/* eslint-disable svelte/no-navigation-without-resolve -- Links sociais são externos. */
 	import { WHATSAPP_GROUP_URL } from '../config';
 
 	type Social = { name: string; href: string; tone: string };
