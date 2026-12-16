@@ -24,6 +24,8 @@ declare global {
 			ADMIN_USERNAME?: string;
 			ADMIN_PASSWORD?: string;
 			ADMIN_SESSION_SECRET?: string;
+			SHOPEE_APP_ID?: string;
+			SHOPEE_APP_SECRET?: string;
 		}
 	}
 }

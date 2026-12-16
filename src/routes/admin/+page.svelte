@@ -307,6 +307,11 @@
 				</span>
 			</a>
 			<div class="flex items-center gap-2">
+				<a
+					href="/admin/products/manage"
+					class="rounded-xl bg-lia-orange px-3 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
+					>Produtos, planilha e top 10</a
+				>
 				<label class="sr-only" for="period">Período do relatório</label>
 				<select
 					id="period"
