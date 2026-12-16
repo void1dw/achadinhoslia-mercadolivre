@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ArrowUp, Cloud, Eye, ShieldCheck, ShoppingBag, Sparkles } from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import { WHATSAPP_GROUP_URL } from '../config';
 	import { isSecureConnection } from '../trust';
 
 	// Decidido no navegador: o servidor atrás da Cloudflare não sabe se o visitante usou HTTPS.
@@ -15,11 +16,19 @@
 		<div class="footer-top">
 			<div class="footer-brand">
 				<div class="footer-mark">
-					<img src="/achadinhoslia-logo-header.png" alt="" width="46" height="46" />
+					<img src="/achadinhoslia-logo-header.webp" alt="" width="46" height="46" />
 				</div>
 				<div>
 					<p class="footer-title">Achadinhos da <span>Lia</span></p>
 					<p class="footer-tagline">Seu próximo achado pode estar aqui.</p>
+					<a
+						class="footer-group focus-ring"
+						href={WHATSAPP_GROUP_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						Grupo de ofertas no WhatsApp
+					</a>
 				</div>
 			</div>
 			<a class="back-top focus-ring" href="#top" aria-label="Voltar ao topo">
@@ -62,8 +71,7 @@
 				Seleção independente de ofertas e cupons.
 			</p>
 			<p class="disclosure">
-				Seleção independente. Preço e disponibilidade são definidos pela loja e podem
-				mudar.
+				Seleção independente. Preço e disponibilidade são definidos pela loja e podem mudar.
 			</p>
 			<span class="copyright">© {new Date().getFullYear()} Achadinhos da Lia</span>
 		</div>
@@ -125,6 +133,19 @@
 	}
 	.footer-title span {
 		color: var(--lia-orange);
+	}
+	.footer-group {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		margin-top: 0.35rem;
+		color: #128c4a;
+		font-size: 0.85rem;
+		font-weight: 800;
+		text-decoration: none;
+	}
+	.footer-group:hover {
+		text-decoration: underline;
 	}
 	.footer-tagline {
 		margin-top: 0.2rem;

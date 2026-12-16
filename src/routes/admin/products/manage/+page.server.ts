@@ -24,8 +24,8 @@ import { catalogStats, getProductById, updateProduct } from '../../../../lib/ser
 import {
 	ShopeeError,
 	isShopeeConfigured,
+	isShopeeProductLink,
 	lookupShopeeOfferByUrl,
-	parseShopeeProductUrl,
 	searchShopeeOffers,
 	type ShopeeOffer
 } from '../../../../lib/server/shopee';
@@ -119,9 +119,13 @@ function offerToForm(offer: ShopeeOffer) {
 		name: offer.name,
 		price: money(offer.price),
 		priceMax: money(offer.priceMax),
-		previousPrice: money(offer.previousPrice),
+		// Preço anterior nunca é estimado a partir do desconto: fica em branco
+		// para o admin conferir na página do produto, se quiser preencher.
+		previousPrice: '',
 		url: offer.url,
-		image: offer.image
+		image: offer.image,
+		isAffiliateLink: offer.isAffiliateLink,
+		discountRate: offer.discountRate ?? null
 	};
 }
 
@@ -189,6 +193,21 @@ export const actions: Actions = {
 			return { featuredChanged: true };
 		});
 	},
+	previewCsv: async ({ cookies, request, setHeaders }) => {
+		setHeaders(responseHeaders);
+		const g = await guard(cookies, request);
+		if ('error' in g) return g.error;
+		const form = await request.formData();
+		const file = form.get('file');
+		if (!(file instanceof File) || file.size === 0)
+			return fail(400, { message: 'Escolha o arquivo CSV da planilha.' });
+		if (file.size > MAX_CSV_BYTES)
+			return fail(400, { message: 'Arquivo muito grande (máximo 5 MB).' });
+		const content = await file.text();
+		return run('Falha ao conferir planilha', async () => ({
+			imported: await importProductsCsv(g.db, content, { dryRun: true })
+		}));
+	},
 	importCsv: async ({ cookies, request, setHeaders }) => {
 		setHeaders(responseHeaders);
 		const g = await guard(cookies, request);
@@ -211,8 +230,8 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const query = text(form, 'query').trim();
 		return run('Falha na busca Shopee', async () => {
-			// Link de produto -> oferta exata; texto -> busca por palavra-chave.
-			const offers = parseShopeeProductUrl(query)
+			// Link de produto (completo ou curto) -> oferta exata; texto -> busca por palavra-chave.
+			const offers = isShopeeProductLink(query)
 				? [await lookupShopeeOfferByUrl(env, query)]
 				: await searchShopeeOffers(env, query);
 			return { shopeeOffers: offers.map(offerToForm) };
@@ -227,13 +246,24 @@ export const actions: Actions = {
 			const product = await getProductById(g.db, text(form, 'id'));
 			if (!product) throw new CatalogAdminError('Produto não encontrado (já removido?).');
 			const offer = await lookupShopeeOfferByUrl(env, product.url);
+			// O preço anterior cadastrado à mão só fica se continuar fazendo sentido
+			// com o preço novo (maior que ele, sem desconto inflado acima de 90%).
+			const keepPrevious =
+				product.previousPrice !== undefined &&
+				product.previousPrice > offer.price &&
+				product.previousPrice <= offer.price * 10;
+			const keepPreviousMax =
+				keepPrevious &&
+				offer.priceMax !== undefined &&
+				product.previousPriceMax !== undefined &&
+				product.previousPriceMax >= (product.previousPrice ?? 0) &&
+				product.previousPriceMax <= offer.priceMax * 10;
 			const updated = await updateProduct(g.db, {
 				...product,
 				price: offer.price,
-				...(offer.priceMax !== undefined ? { priceMax: offer.priceMax } : { priceMax: undefined }),
-				...(offer.previousPrice !== undefined
-					? { previousPrice: offer.previousPrice }
-					: { previousPrice: undefined }),
+				priceMax: offer.priceMax,
+				previousPrice: keepPrevious ? product.previousPrice : undefined,
+				previousPriceMax: keepPreviousMax ? product.previousPriceMax : undefined,
 				image: offer.image
 			});
 			if (!updated) throw new CatalogAdminError('Produto não encontrado (já removido?).');

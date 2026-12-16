@@ -1,5 +1,5 @@
 import { CATEGORY_BY_ID, categoryChain, resolveCategory } from '../categories';
-import { FEATURED_LIMIT } from '../products';
+import { FEATURED_LIMIT, priceRangeError } from '../products';
 import type { Product } from '../types';
 
 /**
@@ -278,20 +278,14 @@ export function parseProductsCsv(
 			const category = resolveRowCategory(cell(row, 'categoria_id'), cell(row, 'categoria'));
 			const price = parsePrice(cell(row, 'preco'), 'preco', true)!;
 			const priceMax = parsePrice(cell(row, 'preco_maximo'), 'preco_maximo', false);
-			if (priceMax !== undefined && priceMax <= price)
-				throw new Error('preco_maximo deve ser maior que preco.');
 			const previousPrice = parsePrice(cell(row, 'preco_anterior'), 'preco_anterior', false);
 			const previousPriceMax = parsePrice(
 				cell(row, 'preco_anterior_maximo'),
 				'preco_anterior_maximo',
 				false
 			);
-			if (
-				previousPrice !== undefined &&
-				previousPriceMax !== undefined &&
-				previousPriceMax < previousPrice
-			)
-				throw new Error('preco_anterior_maximo deve ser maior ou igual a preco_anterior.');
+			const rangeError = priceRangeError({ price, priceMax, previousPrice, previousPriceMax });
+			if (rangeError) throw new Error(rangeError);
 			const image = parseHttpsUrl(cell(row, 'imagem'), 'imagem');
 			const url = parseHttpsUrl(cell(row, 'link'), 'link');
 

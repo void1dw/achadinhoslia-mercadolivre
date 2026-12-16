@@ -12,7 +12,46 @@ export function discountPercent(product: Product): number | null {
 	if (previousPrice === undefined || !(previousPrice > price)) return null;
 	if ((priceMax === undefined) !== (previousPriceMax === undefined)) return null;
 	const percent = Math.round((1 - price / previousPrice) * 100);
-	return percent > 0 ? percent : null;
+	// Acima de 90% é desconto inflado/sem fonte: não vira selo na vitrine.
+	return percent > 0 && percent <= 90 ? percent : null;
+}
+
+/** Teto de desconto aceito no cadastro: acima disso, o preço "de" não tem fonte confiável. */
+export const MAX_DISCOUNT_PERCENT = 90;
+
+/**
+ * Valida o conjunto de preços (atual/anterior, único ou intervalo).
+ * Devolve a mensagem de erro ou null. Usado pelo formulário e pela planilha,
+ * para a regra ser uma só: sem preço anterior menor/igual, sem desconto
+ * inflado acima do teto e sem intervalo pela metade.
+ */
+export function priceRangeError(prices: {
+	price: number;
+	priceMax?: number;
+	previousPrice?: number;
+	previousPriceMax?: number;
+}): string | null {
+	const { price, priceMax, previousPrice, previousPriceMax } = prices;
+	if (priceMax !== undefined && priceMax <= price)
+		return 'O preço máximo deve ser maior que o preço.';
+	if (previousPriceMax !== undefined && previousPrice === undefined)
+		return 'Preencha também o preço anterior (o máximo sozinho não faz sentido).';
+	if (previousPrice !== undefined) {
+		if (previousPrice <= price)
+			return 'O preço anterior deve ser maior que o preço atual (ou deixe em branco).';
+		if (previousPrice > price * (100 / (100 - MAX_DISCOUNT_PERCENT)))
+			return `Desconto acima de ${MAX_DISCOUNT_PERCENT}%: confira o preço anterior na loja ou deixe em branco.`;
+	}
+	if (previousPrice !== undefined && previousPriceMax !== undefined) {
+		if (previousPriceMax < previousPrice)
+			return 'O preço anterior máximo deve ser maior ou igual ao anterior.';
+		if (
+			priceMax !== undefined &&
+			previousPriceMax > priceMax * (100 / (100 - MAX_DISCOUNT_PERCENT))
+		)
+			return `Desconto acima de ${MAX_DISCOUNT_PERCENT}% no preço máximo: confira ou deixe em branco.`;
+	}
+	return null;
 }
 
 /** Quantos produtos o destaque manual da home comporta ("10 mais quentes do dia"). */

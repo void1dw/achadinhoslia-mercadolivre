@@ -10,6 +10,15 @@ declare global {
 
 const CURRENCY = 'BRL';
 
+/**
+ * O GA4 corta parâmetro/dimensão em 100 caracteres: nome de produto maior que
+ * isso é truncado aqui, de propósito e igual em todo evento (a chave confiável
+ * continua sendo o id). Sem isso, o corte é silencioso e inconsistente.
+ */
+export function gaName(name: string): string {
+	return name.length > 100 ? name.slice(0, 100) : name;
+}
+
 /** Verifica se um caminho pertence à área administrativa. */
 export function isAdminPath(pathname?: string): boolean {
 	if (typeof window === 'undefined' && pathname === undefined) return false;
@@ -77,17 +86,18 @@ function sendAffiliateClick(product: ShowcaseProduct): void {
 	const linkDomain = new URL(product.url).hostname.toLowerCase();
 	sendEvent('affiliate_click', {
 		currency: CURRENCY,
+		// value é o preço do produto, NÃO comissão/receita: não ler como faturamento.
 		value: product.price,
 		link_domain: linkDomain,
 		affiliate_store: store,
 		affiliate_product_id: product.id,
-		affiliate_product_name: product.name,
+		affiliate_product_name: gaName(product.name),
 		affiliate_product_category: product.categoryLabel,
 		transport_type: 'beacon',
 		items: [
 			{
 				item_id: product.id,
-				item_name: product.name,
+				item_name: gaName(product.name),
 				item_category: product.categoryLabel,
 				price: product.price
 			}
@@ -109,7 +119,7 @@ export function trackProductListClick(
 		items: [
 			{
 				item_id: product.id,
-				item_name: product.name,
+				item_name: gaName(product.name),
 				item_category: product.categoryLabel,
 				price: product.price
 			}

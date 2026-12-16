@@ -52,13 +52,16 @@ Para conferir só a presença dos secrets (sem ver valores):
 
 - Endpoint privado `GET /api/analytics/report` (token Bearer, só uso interno do
   painel): visualizações/sessões/usuários por dia, eventos comerciais, origem,
-  produtos selecionados × cliques afiliados, domínios e categorias. Intervalo
+  produtos selecionados × cliques afiliados, lojas (`affiliate_store`), domínios,
+  cliques por origem da sessão, cliques por página e categorias. Rankings com
+  `orderBys` explícito (top-N garantido pelo código). Intervalo
   padrão de 30 dias, máximo de 90. Respostas: `401` token inválido, `400` data
   inválida, `503` credenciais ausentes, `502` falha no Google.
 - Uma seção que falha sozinha (ex.: dimensão não registrada) volta vazia com
   mensagem em `reports.errors.<secao>`; as outras seções mostram dados reais.
 - O clique afiliado dispara para **qualquer loja** e leva `affiliate_store`
   (`shopee`, `mercado-livre` ou `outra`), preço em `value` e só o hostname em
-  `link_domain`.
+  `link_domain`. `value` é o preço do produto, não comissão/receita. Nome de
+  produto vai cortado em 100 caracteres (limite do GA4); a chave é o id.
 - Credenciais nunca vão para o navegador, para o Git nem para o chat. Se a chave
   JSON vazar, revogue no Google Cloud e gere outra.

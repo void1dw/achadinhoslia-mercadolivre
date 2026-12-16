@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" type="image/png" href="/achadinhoslia-logo-header.png" />
+	<link rel="icon" type="image/png" href="/favicon.png" />
 </svelte:head>
 
 {@render children()}

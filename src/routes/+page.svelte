@@ -31,7 +31,6 @@
 	const ready = $derived(data.complete || fullProducts !== null);
 	const products = $derived(fullProducts ?? data.products);
 	const highlights = $derived(data.highlights);
-	const highlightIds = $derived(new Set(highlights.map((p) => p.id)));
 	const categoryPageLinks = $derived(data.categories);
 	const totalProducts = $derived(fullProducts ? fullProducts.length : data.total);
 	const structuredData = {
@@ -42,7 +41,7 @@
 				'@id': `${PUBLIC_SITE_URL}#organization`,
 				name: 'Achadinhos da Lia',
 				url: PUBLIC_SITE_URL,
-				logo: new URL('/achadinhoslia-logo-header.png', PUBLIC_SITE_URL).toString(),
+				logo: new URL('/achadinhoslia-logo-header.webp', PUBLIC_SITE_URL).toString(),
 				image: new URL(SOCIAL_IMAGE.path, PUBLIC_SITE_URL).toString()
 			},
 			{
@@ -117,11 +116,8 @@
 		const savedIds = [...favoriteIds, ...recentIds];
 		if (savedIds.some((id) => !initialIds.has(id))) {
 			// Favoritos e vistos fora dos primeiros produtos precisam da lista completa para aparecer.
+			// Fora isso, a lista completa só é baixada quando a pessoa filtra/busca/ordena.
 			void ensureFullProducts();
-		} else {
-			const idle =
-				window.requestIdleCallback ?? ((callback: () => void) => setTimeout(callback, 1500));
-			idle(() => void ensureFullProducts());
 		}
 	});
 
@@ -206,7 +202,7 @@
 		<ProductGrid
 			items={visibleProducts}
 			total={totalProducts}
-			newIds={highlightIds}
+			newIds={new Set<string>()}
 			unavailable={data.productsUnavailable}
 			canClear={filters.dirty}
 			onclear={() => filters.clear()}

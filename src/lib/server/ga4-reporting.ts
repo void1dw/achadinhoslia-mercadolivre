@@ -28,8 +28,17 @@ type ReportRequest = {
 			}[];
 		};
 	};
+	orderBys?: (
+		| { metric: { metricName: string }; desc: boolean }
+		| { dimension: { dimensionName: string }; desc: boolean }
+	)[];
 	limit: string;
 };
+
+/** Ordenação explícita: sem ela, o top-N do GA4 não é garantido pelo código. */
+const byMetricDesc = (metricName: string): ReportRequest['orderBys'] => [
+	{ metric: { metricName }, desc: true }
+];
 
 type ReportResponse = {
 	dimensionHeaders?: { name: string }[];
@@ -48,7 +57,10 @@ export type Ga4ReportSection =
 	| 'acquisition'
 	| 'productSelections'
 	| 'affiliateProducts'
+	| 'affiliateStores'
 	| 'affiliateDomains'
+	| 'affiliateBySource'
+	| 'affiliateByPage'
 	| 'categoryInterest';
 
 export type Ga4Reports = Record<Ga4ReportSection, ReportRow[]> & {
@@ -292,6 +304,7 @@ export async function getGa4Reports(env: Ga4Env, dateRange: DateRange): Promise<
 			...range,
 			dimensions: [{ name: 'date' }],
 			metrics: [{ name: 'screenPageViews' }, { name: 'sessions' }, { name: 'totalUsers' }],
+			orderBys: [{ dimension: { dimensionName: 'date' }, desc: false }],
 			limit: '100'
 		},
 		dailyCommercialEvents: {
@@ -305,12 +318,14 @@ export async function getGa4Reports(env: Ga4Env, dateRange: DateRange): Promise<
 			...range,
 			dimensions: [{ name: 'sessionSource' }, { name: 'sessionMedium' }],
 			metrics: [{ name: 'sessions' }, { name: 'totalUsers' }],
+			orderBys: byMetricDesc('sessions'),
 			limit: '50'
 		},
 		productSelections: {
 			...range,
 			dimensions: [{ name: 'itemId' }, { name: 'itemName' }, { name: 'itemCategory' }],
 			metrics: [{ name: 'itemsClickedInList' }],
+			orderBys: byMetricDesc('itemsClickedInList'),
 			dimensionFilter: eventFilter('select_item'),
 			limit: '100'
 		},
@@ -322,20 +337,52 @@ export async function getGa4Reports(env: Ga4Env, dateRange: DateRange): Promise<
 				{ name: 'customEvent:affiliate_product_category' }
 			],
 			metrics: [{ name: 'eventCount' }],
+			orderBys: byMetricDesc('eventCount'),
 			dimensionFilter: eventFilter('affiliate_click'),
 			limit: '100'
+		},
+		// Loja do clique (dimensão já registrada): Shopee inteira numa linha só,
+		// sem dividir entre s.shopee.com.br e shopee.com.br como o domínio faz.
+		affiliateStores: {
+			...range,
+			dimensions: [{ name: 'customEvent:affiliate_store' }],
+			metrics: [{ name: 'eventCount' }],
+			orderBys: byMetricDesc('eventCount'),
+			dimensionFilter: eventFilter('affiliate_click'),
+			limit: '10'
 		},
 		affiliateDomains: {
 			...range,
 			dimensions: [{ name: 'customEvent:link_domain' }],
 			metrics: [{ name: 'eventCount' }],
+			orderBys: byMetricDesc('eventCount'),
 			dimensionFilter: eventFilter('affiliate_click'),
 			limit: '50'
+		},
+		// Clique afiliado por origem da sessão: qual canal gera clique que vende,
+		// não só visita. A tela cruza com acquisition para a taxa por sessão.
+		affiliateBySource: {
+			...range,
+			dimensions: [{ name: 'sessionSource' }, { name: 'sessionMedium' }],
+			metrics: [{ name: 'eventCount' }],
+			orderBys: byMetricDesc('eventCount'),
+			dimensionFilter: eventFilter('affiliate_click'),
+			limit: '50'
+		},
+		// Clique afiliado por página: home, catálogo ou categoria que converte.
+		affiliateByPage: {
+			...range,
+			dimensions: [{ name: 'pagePath' }],
+			metrics: [{ name: 'eventCount' }],
+			orderBys: byMetricDesc('eventCount'),
+			dimensionFilter: eventFilter('affiliate_click'),
+			limit: '20'
 		},
 		categoryInterest: {
 			...range,
 			dimensions: [{ name: 'customEvent:category_name' }],
 			metrics: [{ name: 'eventCount' }],
+			orderBys: byMetricDesc('eventCount'),
 			dimensionFilter: eventFilter('select_category'),
 			limit: '100'
 		}

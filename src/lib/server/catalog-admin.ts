@@ -1,13 +1,16 @@
 import { CATEGORIES, CATEGORY_BY_ID, categoryChain, resolveCategory } from '../categories';
-import { FEATURED_LIMIT } from '../products';
+import { FEATURED_LIMIT, priceRangeError } from '../products';
 import type { Product } from '../types';
+import { createCatalogBackup, type CatalogBackupInfo } from './catalog-backup';
 import { parseProductsCsv, productsToCsv, type CsvRowError } from './product-csv';
 import {
 	FeaturedColumnMissingError,
+	PartialUpsertError,
 	deleteProduct,
 	getProductById,
 	insertProduct,
 	listProducts,
+	planUpsertProducts,
 	setFeaturedOrder,
 	updateProduct,
 	upsertProducts
@@ -82,16 +85,10 @@ export function validateManualProduct(
 	const category = approvedCategory(input.categoryId);
 	const price = parseMoney(input.price, 'Preço', true)!;
 	const priceMax = parseMoney(input.priceMax, 'Preço máximo', false);
-	if (priceMax !== undefined && priceMax <= price)
-		throw new CatalogAdminError('O preço máximo deve ser maior que o preço.');
 	const previousPrice = parseMoney(input.previousPrice, 'Preço anterior', false);
 	const previousPriceMax = parseMoney(input.previousPriceMax, 'Preço anterior máximo', false);
-	if (
-		previousPrice !== undefined &&
-		previousPriceMax !== undefined &&
-		previousPriceMax < previousPrice
-	)
-		throw new CatalogAdminError('O preço anterior máximo deve ser maior ou igual ao anterior.');
+	const rangeError = priceRangeError({ price, priceMax, previousPrice, previousPriceMax });
+	if (rangeError) throw new CatalogAdminError(rangeError);
 	const url = parseHttpsUrl(input.url, 'Link de afiliado');
 	const image = parseHttpsUrl(input.image, 'Imagem');
 	const existing = options.existing;
@@ -309,13 +306,26 @@ export type ImportReport = {
 	invalid: CsvRowError[];
 	/** Nomes de produtos fora da planilha que perderam a posição no top 10. */
 	featuredCleared: string[];
+	/** true = prévia: nada foi gravado. */
+	preview: boolean;
+	/** Backup automático de antes da importação (só na importação de verdade). */
+	backup?: CatalogBackupInfo;
+	/** Gravação parou no meio: lotes aplicados de um total. */
+	partial?: { appliedBatches: number; totalBatches: number };
 };
 
 /**
  * Importa a planilha: valida linha a linha, rejeita link que já pertence a outro
  * produto e faz upsert por id. Nada é apagado por ausência na planilha.
+ * Com `dryRun`, devolve a prévia (o que entraria/mudaria) sem gravar nada.
+ * Na importação de verdade, grava antes um backup automático do catálogo
+ * inteiro; se a gravação parar no meio, o relatório diz que foi parcial.
  */
-export async function importProductsCsv(db: D1Database, text: string): Promise<ImportReport> {
+export async function importProductsCsv(
+	db: D1Database,
+	text: string,
+	options: { dryRun?: boolean } = {}
+): Promise<ImportReport> {
 	let parsed;
 	try {
 		parsed = parseProductsCsv(text);
@@ -343,17 +353,59 @@ export async function importProductsCsv(db: D1Database, text: string): Promise<I
 	}
 	invalid.sort((a, b) => a.line - b.line);
 
+	if (options.dryRun) {
+		const plan = planUpsertProducts(existing, accepted);
+		return {
+			totalRows: parsed.totalRows,
+			inserted: plan.inserted,
+			updated: plan.updated,
+			unchanged: plan.unchanged,
+			invalid,
+			featuredCleared: plan.featuredCleared.map((id) => byId.get(id)?.name ?? id),
+			preview: true
+		};
+	}
+
+	// Backup completo de antes do lote, sempre — sem backup, não importa.
+	let backup: CatalogBackupInfo;
 	try {
-		const outcome = await upsertProducts(db, accepted);
+		backup = await createCatalogBackup(db, existing, 'antes de importar planilha');
+	} catch (error) {
+		console.error(
+			'Falha no backup pré-importação',
+			error instanceof Error ? error.message : 'erro'
+		);
+		throw new CatalogAdminError(
+			'Não consegui gravar o backup automático do catálogo, então nada foi importado. Tente de novo.'
+		);
+	}
+
+	try {
+		const outcome = await upsertProducts(db, accepted, existing);
 		return {
 			totalRows: parsed.totalRows,
 			inserted: outcome.inserted,
 			updated: outcome.updated,
 			unchanged: outcome.unchanged,
 			invalid,
-			featuredCleared: outcome.featuredCleared.map((id) => byId.get(id)?.name ?? id)
+			featuredCleared: outcome.featuredCleared.map((id) => byId.get(id)?.name ?? id),
+			preview: false,
+			backup
 		};
 	} catch (error) {
+		if (error instanceof PartialUpsertError) {
+			return {
+				totalRows: parsed.totalRows,
+				inserted: error.outcome.inserted,
+				updated: error.outcome.updated,
+				unchanged: error.outcome.unchanged,
+				invalid,
+				featuredCleared: error.outcome.featuredCleared.map((id) => byId.get(id)?.name ?? id),
+				preview: false,
+				backup,
+				partial: { appliedBatches: error.appliedBatches, totalBatches: error.totalBatches }
+			};
+		}
 		rethrowAsAdminError(error);
 	}
 }

@@ -167,6 +167,7 @@
 						{product}
 						{index}
 						isNew={newIds.has(product.id)}
+						featured={product.featuredRank !== undefined}
 						isFavorite={favoriteIds.includes(product.id)}
 						{onfavorite}
 						{onview}

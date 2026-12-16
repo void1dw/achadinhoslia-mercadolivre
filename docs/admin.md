@@ -39,24 +39,28 @@ Na seção "Planilha (CSV)":
 1. **Baixar planilha completa** — todos os produtos, separador `;`, preços com
    vírgula decimal e BOM UTF-8: abre direto no Excel pt-BR.
 2. Edite o que quiser: preços, nomes, categorias, top 10, linhas novas.
-3. **Enviar planilha editada** e clique **Importar**. O relatório mostra quantos
-   foram inseridos, atualizados, sem mudança e quais linhas são inválidas (com
-   número da linha e motivo). Linha inválida não impede as válidas de entrarem.
+3. **Enviar planilha editada** e clique **Conferir antes (prévia)**: o relatório
+   mostra quantos seriam inseridos, atualizados, sem mudança e quais linhas são
+   inválidas (com número da linha e motivo), sem gravar nada.
+4. Confira os números e clique **Importar de verdade**. Antes de gravar, o
+   sistema guarda um **backup automático** do catálogo inteiro (link para baixar
+   no relatório; ficam os 5 mais recentes). Linha inválida não impede as válidas
+   de entrarem; se a gravação parar no meio, o relatório diz que foi parcial.
 
 Colunas:
 
-| Coluna                                     | Regra                                                                       |
-| ------------------------------------------ | --------------------------------------------------------------------------- |
-| `id`                                       | Existente atualiza; novo cria com esse id; vazio cria com id gerado.        |
-| `nome`                                     | Obrigatório, 2–200 caracteres.                                              |
-| `categoria_id`                             | Id da taxonomia (ex.: `eletronicos-audio-fones`). Se preenchido, manda.     |
-| `categoria`                                | Nome/alias/caminho ("Moda feminina > Calças") quando não há `categoria_id`. |
-| `preco`                                    | Obrigatório, maior que zero. Vírgula ou ponto decimal.                      |
-| `preco_maximo`                             | Opcional, faixa de preço; maior que `preco`.                                |
-| `preco_anterior` / `preco_anterior_maximo` | Opcionais, para o selo de desconto.                                         |
-| `imagem` / `link`                          | Obrigatórios, https, de qualquer loja. Link repetido é rejeitado.           |
-| `publicado_em`                             | `AAAA-MM-DD`. Vazio mantém a data atual (ou hoje, se novo).                 |
-| `destaque_top10`                           | 1–10 ou vazio (fora do top 10). Posição repetida na planilha é erro.        |
+| Coluna                                     | Regra                                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                                       | Existente atualiza; novo cria com esse id; vazio cria com id gerado.                                                                       |
+| `nome`                                     | Obrigatório, 2–200 caracteres.                                                                                                             |
+| `categoria_id`                             | Id da taxonomia (ex.: `eletronicos-audio-fones`). Se preenchido, manda.                                                                    |
+| `categoria`                                | Nome/alias/caminho ("Moda feminina > Calças") quando não há `categoria_id`.                                                                |
+| `preco`                                    | Obrigatório, maior que zero. Vírgula ou ponto decimal.                                                                                     |
+| `preco_maximo`                             | Opcional, faixa de preço; maior que `preco`.                                                                                               |
+| `preco_anterior` / `preco_anterior_maximo` | Opcionais, para o selo de desconto. Maior que o preço atual e desconto de até 90%; acima disso a linha é rejeitada (preço "de" sem fonte). |
+| `imagem` / `link`                          | Obrigatórios, https, de qualquer loja. Link repetido é rejeitado.                                                                          |
+| `publicado_em`                             | `AAAA-MM-DD`. Vazio mantém a data atual (ou hoje, se novo).                                                                                |
+| `destaque_top10`                           | 1–10 ou vazio (fora do top 10). Posição repetida na planilha é erro.                                                                       |
 
 Semântica importante:
 
@@ -66,22 +70,25 @@ Semântica importante:
   e o relatório avisa quem foi.
 - A importação aceita separador `;` ou `,` e cabeçalho em português ou inglês
   (`name`, `price`, `url`...). Arquivo de até 5 MB.
-- Antes de uma importação grande, baixe a planilha atual: ela é o backup.
+- O backup automático de antes da importação fica guardado no banco e pode ser
+  baixado pelo link no relatório. Para voltar atrás, reimporte o backup.
 
 ## Shopee (opcional)
 
 Com os secrets `SHOPEE_APP_ID` e `SHOPEE_APP_SECRET` configurados no Worker:
 
-- **Buscar na Shopee**: cole o link completo de um produto ou uma palavra-chave,
-  escolha o resultado e o cadastro vem preenchido (nome, preços, imagem e link
-  de afiliado). Confira a categoria e salve.
-- **Conferir preço Shopee** em cada produto: busca o preço atual na API e
-  atualiza preço, faixa, preço anterior estimado e imagem, mostrando o antes/depois.
+- **Buscar na Shopee**: cole o link de um produto (completo ou o curto de
+  afiliado `s.shopee.com.br/...`) ou uma palavra-chave, escolha o resultado e o
+  cadastro vem preenchido (nome, preços, imagem e link). Se a API não devolver
+  link de afiliado, a tela avisa que o link é comum. O preço anterior **não** é
+  estimado a partir do desconto: fica em branco para conferir na página.
+- **Conferir preço Shopee** em cada produto: busca o preço atual na API (aceita
+  o link curto cadastrado) e atualiza preço, faixa e imagem, mostrando o
+  antes/depois. O preço anterior cadastrado à mão só fica se continuar maior
+  que o preço novo, sem desconto acima de 90%.
 
 Sem os secrets, a seção avisa e todo o resto funciona manual. Cada clique faz no
-máximo uma chamada à API; nada roda sozinho em segundo plano. Link curto
-(`s.shopee.com.br/...`) não traz shop/item no endereço: use o link completo do
-produto ou a busca por palavra-chave.
+máximo uma chamada à API; nada roda sozinho em segundo plano.
 
 ## Estado do catálogo
 

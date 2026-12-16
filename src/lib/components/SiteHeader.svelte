@@ -24,7 +24,7 @@
 	<div class="header-inner mx-auto grid min-h-[4.5rem] max-w-7xl items-center gap-3 px-4 sm:px-6">
 		<a href={resolve('/')} class="inline-flex items-center gap-2.5 rounded-lg focus-ring">
 			<img
-				src="/achadinhoslia-logo-header.png"
+				src="/achadinhoslia-logo-header.webp"
 				alt=""
 				width="64"
 				height="64"
@@ -46,8 +46,7 @@
 					</a>
 				</nav>
 			{/if}
-			<span class="live"><i class="pulse-dot"></i>{format(total)} <span>achadinhos</span></span
-			>
+			<span class="live"><i class="pulse-dot"></i>{format(total)} <span>achadinhos</span></span>
 			<a
 				href={resolve('/catalogo')}
 				class="live live-link"
@@ -269,9 +268,6 @@
 			gap: 0.2rem;
 			padding: 0.22rem 0.35rem;
 			font-size: 0.6rem;
-		}
-		.live-link .no {
-			display: none;
 		}
 	}
 	@media (max-width: 380px) {

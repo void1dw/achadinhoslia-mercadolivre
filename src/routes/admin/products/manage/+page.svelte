@@ -29,6 +29,8 @@
 		previousPrice: string;
 		url: string;
 		image: string;
+		isAffiliateLink: boolean;
+		discountRate: number | null;
 	};
 	type ImportReport = {
 		totalRows: number;
@@ -37,6 +39,9 @@
 		unchanged: number;
 		invalid: { line: number; reason: string }[];
 		featuredCleared: string[];
+		preview: boolean;
+		backup?: { id: string; createdAt: string; productCount: number };
+		partial?: { appliedBatches: number; totalBatches: number };
 	};
 	const result = <T,>(key: string): T | undefined =>
 		form && key in form ? ((form as Record<string, unknown>)[key] as T) : undefined;
@@ -159,11 +164,36 @@
 				</p>
 			{:else if imported}
 				{@const r = imported}
-				<div class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900" role="status">
+				<div
+					class="rounded-xl p-3 text-sm {r.partial
+						? 'bg-red-50 text-red-900'
+						: r.preview
+							? 'bg-amber-50 text-amber-900'
+							: 'bg-emerald-50 text-emerald-900'}"
+					role="status"
+				>
 					<p class="font-bold">
-						Planilha importada: {r.inserted} novos, {r.updated} atualizados, {r.unchanged} sem mudança,
+						{r.preview
+							? 'Prévia (nada foi gravado):'
+							: r.partial
+								? `Importação PARCIAL (${r.partial.appliedBatches} de ${r.partial.totalBatches} lotes gravados):`
+								: 'Planilha importada:'}
+						{r.inserted} novos, {r.updated} atualizados, {r.unchanged} sem mudança,
 						{r.invalid.length} linhas inválidas (de {r.totalRows}).
 					</p>
+					{#if r.preview}
+						<p class="mt-1">Confira os números e clique em “Importar de verdade” para gravar.</p>
+					{/if}
+					{#if r.backup}
+						<p class="mt-1">
+							Backup automático de antes da importação ({fmt(r.backup.productCount)} produtos):
+							<a
+								class="font-bold underline"
+								href="/admin/products/backup.csv?id={r.backup.id}"
+								download>baixar backup</a
+							>
+						</p>
+					{/if}
 					{#if r.featuredCleared.length}
 						<p class="mt-1">
 							Perderam a posição no top 10 para linhas da planilha: {r.featuredCleared.join(', ')}.
@@ -252,7 +282,8 @@
 				<p class="mt-3 max-w-3xl text-sm leading-6 text-lia-muted">
 					Baixe todos os produtos, edite no Excel (preços, nomes, linhas novas, top 10 na coluna
 					<code>destaque_top10</code>) e envie de volta. Linha com id atualiza, sem id cria novo, e
-					produto fora da planilha nunca é apagado.
+					produto fora da planilha nunca é apagado. Use “Conferir antes” para ver a prévia sem
+					gravar; ao importar, um backup automático do catálogo inteiro é guardado antes.
 				</p>
 				<div class="mt-5 flex flex-wrap items-stretch gap-3">
 					<a href="/admin/products/export.csv" class={button} download>
@@ -267,9 +298,9 @@
 						use:enhance={() => {
 							busy = true;
 							return async ({ update }) => {
-								await update();
+								// Sem reset: o arquivo continua escolhido para importar depois da prévia.
+								await update({ reset: false });
 								busy = false;
-								csvFileName = '';
 							};
 						}}
 					>
@@ -289,8 +320,11 @@
 								onchange={(event) => (csvFileName = event.currentTarget.files?.[0]?.name ?? '')}
 							/>
 						</label>
+						<button disabled={busy || !csvFileName} class={button} formaction="?/previewCsv">
+							{busy ? 'Conferindo…' : 'Conferir antes (prévia)'}
+						</button>
 						<button disabled={busy || !csvFileName} class={accentButton}>
-							{busy ? 'Importando…' : 'Importar planilha'}
+							{busy ? 'Importando…' : 'Importar de verdade'}
 						</button>
 					</form>
 				</div>
@@ -380,8 +414,9 @@
 				</div>
 				{#if data.shopeeConfigured}
 					<p class="mt-3 max-w-3xl text-sm leading-6 text-lia-muted">
-						Cole o link completo de um produto ou digite uma palavra-chave. Escolha o resultado para
-						preencher o cadastro abaixo — aí é só conferir a categoria e salvar.
+						Cole o link de um produto (completo ou o curto de afiliado) ou digite uma palavra-chave.
+						Escolha o resultado para preencher o cadastro abaixo — aí é só conferir a categoria e
+						salvar.
 					</p>
 					<form
 						method="POST"
@@ -400,7 +435,7 @@
 							<input
 								name="query"
 								required
-								placeholder="https://shopee.com.br/produto-i.123.456 ou fone bluetooth"
+								placeholder="https://s.shopee.com.br/abc123 ou fone bluetooth"
 								class={input}
 							/>
 						</label>
@@ -421,7 +456,13 @@
 										/>
 										<div class="min-w-0 flex-1">
 											<p class="truncate text-sm font-bold text-lia-navy">{offer.name}</p>
-											<p class="text-xs text-lia-muted">{offer.price} · link de afiliado pronto</p>
+											<p class="text-xs text-lia-muted">
+												R$ {offer.price} · {offer.isAffiliateLink
+													? 'link de afiliado pronto'
+													: 'link comum, sem comissão — confira antes de salvar'}{offer.discountRate
+													? ` · API indica ${offer.discountRate}% de desconto (preço anterior não preenchido)`
+													: ''}
+											</p>
 										</div>
 										<button
 											type="button"
@@ -447,7 +488,7 @@
 							Shopee.
 						</li>
 						<li>
-							Grave os dois como secrets do Worker <code>achadinhoslia-mercadolivre</code>:
+							Grave os dois como secrets do Worker <code>achadinholia</code>:
 							<code>SHOPEE_APP_ID</code> e <code>SHOPEE_APP_SECRET</code> (comandos em
 							<code>docs/deploy.md</code>).
 						</li>

@@ -1,5 +1,7 @@
 <script lang="ts">
-	type Social = { name: string; href?: string; tone: string };
+	import { WHATSAPP_GROUP_URL } from '../config';
+
+	type Social = { name: string; href: string; tone: string };
 
 	const socials: Social[] = [
 		{
@@ -7,16 +9,15 @@
 			href: 'https://www.instagram.com/liaachadinhosedescontos/',
 			tone: '#d6249f'
 		},
-		{ name: 'TikTok', href: 'https://www.tiktok.com/@cuponsdomelivre', tone: '#0d286b' },
+		{ name: 'TikTok', href: 'https://www.tiktok.com/@liaachadinhosedescontos', tone: '#0d286b' },
 		{ name: 'YouTube', href: 'https://www.youtube.com/@AchadinhoseDescontosLia', tone: '#e11d1d' },
 		{
 			name: 'Facebook',
 			href: 'https://www.facebook.com/profile.php?id=61595450194270',
 			tone: '#1877f2'
 		},
-		{ name: 'WhatsApp', tone: '#17a34a' }
+		{ name: 'WhatsApp', href: WHATSAPP_GROUP_URL, tone: '#17a34a' }
 	];
-
 </script>
 
 {#snippet icon(name: string)}
@@ -59,29 +60,19 @@
 
 <nav class="socials" aria-label="Redes sociais da Lia">
 	{#each socials as social (social.name)}
-		{#if social.href}
-			<a
-				href={social.href}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="social focus-ring"
-				style="--tone: {social.tone}"
-				aria-label="{social.name} da Lia"
-				title={social.name}
-			>
-				{@render icon(social.name)}
-			</a>
-		{:else}
-			<span
-				class="social soon"
-				style="--tone: {social.tone}"
-				role="img"
-				aria-label="Grupo de {social.name}: em breve"
-				title="Grupo de {social.name} em breve"
-			>
-				{@render icon(social.name)}<em>em breve</em>
-			</span>
-		{/if}
+		<a
+			href={social.href}
+			target="_blank"
+			rel="noopener noreferrer"
+			class="social focus-ring"
+			style="--tone: {social.tone}"
+			aria-label={social.name === 'WhatsApp'
+				? 'Grupo de ofertas da Lia no WhatsApp'
+				: `${social.name} da Lia`}
+			title={social.name === 'WhatsApp' ? 'Grupo de ofertas no WhatsApp' : social.name}
+		>
+			{@render icon(social.name)}
+		</a>
 	{/each}
 </nav>
 
@@ -113,26 +104,6 @@
 		color: #fff;
 		box-shadow: 0 6px 16px color-mix(in srgb, var(--tone) 40%, transparent);
 		transform: translateY(-3px) rotate(-6deg);
-	}
-	.soon {
-		border-style: dashed;
-		opacity: 0.8;
-		cursor: default;
-	}
-	.soon em {
-		position: absolute;
-		bottom: -0.35rem;
-		padding: 0 0.3rem;
-		border-radius: 999px;
-		background: var(--lia-yellow);
-		color: var(--lia-navy);
-		font-size: 0.5rem;
-		font-style: normal;
-		font-weight: 800;
-		letter-spacing: 0.02em;
-		line-height: 1.3;
-		text-transform: uppercase;
-		white-space: nowrap;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.social {

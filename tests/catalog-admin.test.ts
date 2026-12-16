@@ -5,7 +5,12 @@ import {
 	validateFeaturedOrder,
 	validateManualProduct
 } from '../src/lib/server/catalog-admin.ts';
-import { featuredHighlights, toShowcase } from '../src/lib/products.ts';
+import {
+	discountPercent,
+	featuredHighlights,
+	priceRangeError,
+	toShowcase
+} from '../src/lib/products.ts';
 import type { Product } from '../src/lib/types.ts';
 
 const baseInput = {
@@ -115,4 +120,19 @@ test('ordem do top 10 valida limite, repetição e existência', () => {
 	assert.throws(() => validateFeaturedOrder(['p1', 'p1'], known), CatalogAdminError);
 	assert.throws(() => validateFeaturedOrder([...known].slice(0, 11), known), CatalogAdminError);
 	assert.throws(() => validateFeaturedOrder(['sumiu'], known), CatalogAdminError);
+});
+
+test('preço anterior: sem desconto inflado, sem menor/igual, sem intervalo pela metade', () => {
+	assert.equal(priceRangeError({ price: 50, previousPrice: 100 }), null);
+	assert.match(priceRangeError({ price: 50, previousPrice: 50 }) ?? '', /maior que o preço atual/);
+	assert.match(priceRangeError({ price: 50, previousPrice: 40 }) ?? '', /maior que o preço atual/);
+	assert.match(priceRangeError({ price: 10, previousPrice: 200 }) ?? '', /acima de 90%/);
+	assert.match(priceRangeError({ price: 50, previousPriceMax: 100 }) ?? '', /preço anterior/);
+	assert.throws(
+		() => validateManualProduct({ ...baseInput, price: '10,00', previousPrice: '200,00' }),
+		CatalogAdminError
+	);
+	// Linha antiga no banco com desconto absurdo não vira selo na vitrine.
+	assert.equal(discountPercent(product('x', { price: 10, previousPrice: 200 })), null);
+	assert.equal(discountPercent(product('y', { price: 50, previousPrice: 100 })), 50);
 });

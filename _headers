@@ -1,6 +1,8 @@
-/lia.jpg
+/achadinhoslia-logo-header.webp
   Cache-Control: public, max-age=604800
-/lia.webp
+/lia-carrossel.webp
+  Cache-Control: public, max-age=604800
+/lia-admin.webp
   Cache-Control: public, max-age=604800
 /social-achadinhos-da-lia.jpg
   Cache-Control: public, max-age=604800

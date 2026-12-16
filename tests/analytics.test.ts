@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { affiliateStore, isMercadoLivreLink, isShopeeLink } from '../src/lib/analytics.ts';
+import { affiliateStore, gaName, isMercadoLivreLink, isShopeeLink } from '../src/lib/analytics.ts';
 
 test('recognizes Mercado Livre domains only', () => {
 	assert.equal(isMercadoLivreLink('https://mercadolivre.com.br/item'), true);
@@ -22,4 +22,9 @@ test('affiliate store covers every shop, not only Mercado Livre', () => {
 	assert.equal(affiliateStore('https://www.amazon.com.br/dp/B000'), 'outra');
 	assert.equal(affiliateStore('http://shopee.com.br/produto'), null);
 	assert.equal(affiliateStore('invalid-url'), null);
+});
+
+test('nome de produto pro GA4 é cortado em 100 caracteres', () => {
+	assert.equal(gaName('Fone'), 'Fone');
+	assert.equal(gaName('x'.repeat(150)).length, 100);
 });

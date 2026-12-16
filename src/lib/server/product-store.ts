@@ -151,6 +151,64 @@ export async function listProducts(db: D1Database): Promise<Product[]> {
 	}
 }
 
+/** Produtos mais recentes, com limite (home não precisa do catálogo inteiro). */
+export async function listRecentProducts(db: D1Database, limit: number): Promise<Product[]> {
+	const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 1), 1000);
+	try {
+		const result = await db
+			.prepare(`SELECT ${COLUMNS} FROM products ORDER BY published_at DESC, id ASC LIMIT ?`)
+			.bind(safeLimit)
+			.all<ProductRow>();
+		return result.results.map(toProduct);
+	} catch (error) {
+		if (!isMissingFeaturedColumn(error)) throw error;
+		const result = await db
+			.prepare(`SELECT ${BASE_COLUMNS} FROM products ORDER BY published_at DESC, id ASC LIMIT ?`)
+			.bind(safeLimit)
+			.all<ProductRow>();
+		return result.results.map(toProduct);
+	}
+}
+
+/** Só os marcados no top 10 manual, na ordem escolhida. */
+export async function listFeaturedProducts(db: D1Database): Promise<Product[]> {
+	try {
+		const result = await db
+			.prepare(
+				`SELECT ${COLUMNS} FROM products WHERE featured_rank IS NOT NULL ORDER BY featured_rank ASC`
+			)
+			.all<ProductRow>();
+		return result.results.map(toProduct);
+	} catch (error) {
+		if (!isMissingFeaturedColumn(error)) throw error;
+		return [];
+	}
+}
+
+export type CategoryGroupCount = {
+	categoryId: string | null;
+	category: string;
+	count: number;
+};
+
+/**
+ * Contagem agrupada por categoria gravada: poucas centenas de linhas em vez do
+ * catálogo inteiro, para total/navegação/sitemap resolverem a taxonomia em memória.
+ */
+export async function categoryGroupCounts(db: D1Database): Promise<CategoryGroupCount[]> {
+	const result = await db
+		.prepare(
+			`SELECT category_id, category, COUNT(*) AS total
+			 FROM products GROUP BY category_id, category`
+		)
+		.all<{ category_id: string | null; category: string; total: number }>();
+	return result.results.map((row) => ({
+		categoryId: row.category_id,
+		category: row.category,
+		count: row.total
+	}));
+}
+
 export async function insertProduct(db: D1Database, product: Product): Promise<Product> {
 	await write(() =>
 		db
@@ -195,14 +253,17 @@ export type UpsertOutcome = {
 	featuredCleared: string[];
 };
 
+export type UpsertPlan = UpsertOutcome & {
+	/** Linhas que realmente serão gravadas (novas ou alteradas). */
+	toWrite: Product[];
+};
+
 /**
- * Importação de planilha: upsert por id em uma única transação (db.batch).
- * Produtos ausentes na planilha nunca são apagados nem alterados — com uma única
- * exceção explícita: se uma linha importada pede uma posição do top 10 ocupada por
- * um produto fora da planilha, esse produto perde a posição (e volta no relatório).
+ * Plano da importação, sem tocar no banco: o que entra, o que muda, o que fica
+ * igual e quem perde posição no top 10. É a prévia que o /admin mostra antes.
  */
-export async function upsertProducts(db: D1Database, incoming: Product[]): Promise<UpsertOutcome> {
-	const existing = new Map((await listProducts(db)).map((product) => [product.id, product]));
+export function planUpsertProducts(existingList: Product[], incoming: Product[]): UpsertPlan {
+	const existing = new Map(existingList.map((product) => [product.id, product]));
 	const incomingIds = new Set(incoming.map((product) => product.id));
 
 	let inserted = 0;
@@ -236,10 +297,50 @@ export async function upsertProducts(db: D1Database, incoming: Product[]): Promi
 		)
 		.map((product) => product.id);
 
-	if (toWrite.length === 0 && featuredCleared.length === 0) {
-		return { inserted, updated, unchanged, featuredCleared };
-	}
+	return { inserted, updated, unchanged, featuredCleared, toWrite };
+}
 
+/** A gravação parou no meio: parte dos lotes entrou, parte não. */
+export class PartialUpsertError extends Error {
+	appliedBatches: number;
+	totalBatches: number;
+	outcome: UpsertOutcome;
+	constructor(appliedBatches: number, totalBatches: number, outcome: UpsertOutcome) {
+		super(
+			`Importação parcial: ${appliedBatches} de ${totalBatches} lotes gravados antes da falha.`
+		);
+		this.name = 'PartialUpsertError';
+		this.appliedBatches = appliedBatches;
+		this.totalBatches = totalBatches;
+		this.outcome = outcome;
+	}
+}
+
+/**
+ * Importação de planilha: upsert por id em lotes sequenciais (o D1 limita o
+ * tamanho do batch). Se um lote falhar, os anteriores já entraram — o erro é
+ * PartialUpsertError com o progresso, para o relatório dizer a verdade.
+ * Produtos ausentes na planilha nunca são apagados nem alterados — com uma única
+ * exceção explícita: se uma linha importada pede uma posição do top 10 ocupada por
+ * um produto fora da planilha, esse produto perde a posição (e volta no relatório).
+ */
+export async function upsertProducts(
+	db: D1Database,
+	incoming: Product[],
+	existingList?: Product[]
+): Promise<UpsertOutcome> {
+	const existing = existingList ?? (await listProducts(db));
+	const plan = planUpsertProducts(existing, incoming);
+	const { toWrite, featuredCleared } = plan;
+	const outcome: UpsertOutcome = {
+		inserted: plan.inserted,
+		updated: plan.updated,
+		unchanged: plan.unchanged,
+		featuredCleared
+	};
+	if (toWrite.length === 0 && featuredCleared.length === 0) return outcome;
+
+	const existingById = new Map(existing.map((product) => [product.id, product]));
 	const statements = [
 		// Libera as posições pedidas antes dos upserts (índice único parcial).
 		...featuredCleared.map((id) =>
@@ -248,7 +349,7 @@ export async function upsertProducts(db: D1Database, incoming: Product[]): Promi
 		// Linhas importadas que mudam de posição também liberam a antiga primeiro,
 		// para duas linhas poderem trocar de lugar na mesma planilha.
 		...toWrite
-			.filter((product) => existing.get(product.id)?.featuredRank !== undefined)
+			.filter((product) => existingById.get(product.id)?.featuredRank !== undefined)
 			.map((product) =>
 				db.prepare('UPDATE products SET featured_rank = NULL WHERE id = ?').bind(product.id)
 			),
@@ -258,13 +359,20 @@ export async function upsertProducts(db: D1Database, incoming: Product[]): Promi
 	// D1 aceita no máximo ~100 comandos por batch; lotes maiores vão em sequência.
 	// As liberações de posição vão sempre no primeiro lote, antes de qualquer upsert.
 	const BATCH_LIMIT = 90;
-	await write(async () => {
-		for (let start = 0; start < statements.length; start += BATCH_LIMIT) {
-			await db.batch(statements.slice(start, start + BATCH_LIMIT));
-		}
-	});
-
-	return { inserted, updated, unchanged, featuredCleared };
+	const totalBatches = Math.ceil(statements.length / BATCH_LIMIT);
+	let appliedBatches = 0;
+	try {
+		await write(async () => {
+			for (let start = 0; start < statements.length; start += BATCH_LIMIT) {
+				await db.batch(statements.slice(start, start + BATCH_LIMIT));
+				appliedBatches += 1;
+			}
+		});
+	} catch (error) {
+		if (error instanceof FeaturedColumnMissingError) throw error;
+		throw new PartialUpsertError(appliedBatches, totalBatches, outcome);
+	}
+	return outcome;
 }
 
 /**

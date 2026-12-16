@@ -23,13 +23,18 @@ export type ShopeeOffer = {
 	itemId: string;
 	shopId: string;
 	name: string;
-	/** Link de afiliado (offerLink) quando a API devolve; senão o link do produto. */
+	/** Link de afiliado (offerLink) quando a API devolve; senão o link comum do produto. */
 	url: string;
+	/** true só quando a API devolveu offerLink (link que gera comissão). */
+	isAffiliateLink: boolean;
 	image: string;
 	price: number;
 	priceMax?: number;
-	/** Preço anterior estimado a partir do percentual de desconto da API. */
-	previousPrice?: number;
+	/**
+	 * Percentual de desconto que a API informa, só como referência para o admin.
+	 * Não vira preço anterior: preço "de" estimado é desconto inventado.
+	 */
+	discountRate?: number;
 };
 
 /** Extrai shopId/itemId de um link de produto da Shopee, ou null se não der. */
@@ -49,6 +54,69 @@ export function parseShopeeProductUrl(raw: string): { shopId: string; itemId: st
 	const slashed = /\/product\/(\d+)\/(\d+)(?:[/?#]|$)/.exec(url.pathname);
 	if (slashed) return { shopId: slashed[1], itemId: slashed[2] };
 	return null;
+}
+
+const SHORT_LINK_HOSTS = new Set(['s.shopee.com.br', 'shope.ee', 'shp.ee']);
+
+function isShopeeHost(host: string): boolean {
+	return (
+		host === 'shopee.com.br' ||
+		host.endsWith('.shopee.com.br') ||
+		SHORT_LINK_HOSTS.has(host) ||
+		host.endsWith('.shp.ee')
+	);
+}
+
+/** Link curto de afiliado (s.shopee.com.br, shope.ee, shp.ee) ou link completo de produto. */
+export function isShopeeProductLink(raw: string): boolean {
+	if (parseShopeeProductUrl(raw)) return true;
+	try {
+		const url = new URL(raw.trim());
+		return url.protocol === 'https:' && SHORT_LINK_HOSTS.has(url.hostname.toLowerCase());
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Resolve um link curto seguindo os redirects, só dentro de domínios da Shopee
+ * (nada de seguir redirect para fora: o link vem do cadastro, mas a rede não é confiável).
+ */
+export async function resolveShopeeShortLink(
+	rawUrl: string,
+	fetcher: typeof fetch = fetch
+): Promise<{ shopId: string; itemId: string } | null> {
+	let current: URL;
+	try {
+		current = new URL(rawUrl.trim());
+	} catch {
+		return null;
+	}
+	for (let hop = 0; hop < 5; hop += 1) {
+		if (current.protocol !== 'https:' || !isShopeeHost(current.hostname.toLowerCase())) {
+			return null;
+		}
+		const ids = parseShopeeProductUrl(current.toString());
+		if (ids) return ids;
+		let response: Response;
+		try {
+			response = await fetcher(current.toString(), {
+				method: 'HEAD',
+				redirect: 'manual',
+				signal: AbortSignal.timeout(TIMEOUT_MS)
+			});
+		} catch {
+			return null;
+		}
+		const location = response.headers.get('location');
+		if (response.status < 300 || response.status >= 400 || !location) return null;
+		try {
+			current = new URL(location, current);
+		} catch {
+			return null;
+		}
+	}
+	return parseShopeeProductUrl(current.toString());
 }
 
 function toNumber(value: unknown): number | null {
@@ -82,8 +150,9 @@ export function offerFromNode(node: unknown): ShopeeOffer | null {
 	const itemId = toId(record.itemId);
 	const shopId = toId(record.shopId);
 	const name = typeof record.productName === 'string' ? record.productName.trim() : '';
-	const url = isHttpsUrl(record.offerLink)
-		? record.offerLink
+	const isAffiliateLink = isHttpsUrl(record.offerLink);
+	const url = isAffiliateLink
+		? (record.offerLink as string)
 		: isHttpsUrl(record.productLink)
 			? record.productLink
 			: null;
@@ -97,6 +166,7 @@ export function offerFromNode(node: unknown): ShopeeOffer | null {
 		shopId,
 		name: name.slice(0, 200),
 		url,
+		isAffiliateLink,
 		image,
 		price: Math.round(price * 100) / 100
 	};
@@ -105,8 +175,7 @@ export function offerFromNode(node: unknown): ShopeeOffer | null {
 		offer.priceMax = Math.round(priceMax * 100) / 100;
 	const discountRate = toNumber(record.priceDiscountRate);
 	if (discountRate !== null && discountRate > 0 && discountRate < 100) {
-		const previous = offer.price / (1 - discountRate / 100);
-		if (previous > offer.price) offer.previousPrice = Math.round(previous * 100) / 100;
+		offer.discountRate = Math.round(discountRate * 100) / 100;
 	}
 	return offer;
 }
@@ -209,10 +278,10 @@ export async function lookupShopeeOfferByUrl(
 	rawUrl: string,
 	fetcher: typeof fetch = fetch
 ): Promise<ShopeeOffer> {
-	const ids = parseShopeeProductUrl(rawUrl);
+	const ids = parseShopeeProductUrl(rawUrl) ?? (await resolveShopeeShortLink(rawUrl, fetcher));
 	if (!ids)
 		throw new ShopeeError(
-			'Não reconheci shop/item nesse link. Cole o link completo do produto na Shopee (o que tem "-i." no endereço) ou busque por palavra-chave.'
+			'Não reconheci shop/item nesse link. Cole o link do produto na Shopee (completo, com "-i.", ou o curto de afiliado) ou busque por palavra-chave.'
 		);
 	const offers = await fetchOffers(env, { ...ids, limit: 1 }, fetcher);
 	const offer = offers.find((item) => item.itemId === ids.itemId && item.shopId === ids.shopId);

@@ -518,9 +518,8 @@ const DEFINITIONS: CategoryDef[] = [
 	]),
 
 	// ── Alimentos e bebidas ──────────────────────────────────────────────────────
-	// Aprovada, mas sem página própria (sem SEO em PAGE_SEO) e sem suplementos, que são regulados.
-	// A categoria "Alimentos e Bebidas" da origem mistura itens não alimentícios; por isso o
-	// produto só entra aqui quando uma regra de título confirma (ver TITLE_CONFIRMED_PRIMARIES).
+	// Sem suplementos, que são regulados. A categoria da origem mistura itens não
+	// alimentícios; por isso a classificação aqui é sempre manual, pelo /admin.
 	primary('alimentos', 'Alimentos e bebidas', [
 		'Alimentos',
 		'Comidas',

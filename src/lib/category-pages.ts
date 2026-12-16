@@ -134,6 +134,15 @@ const PAGE_SEO: PageSeo[] = [
 		related: ['brinquedos', 'eletronicos']
 	},
 	{
+		categoryId: 'alimentos',
+		title: 'Achadinhos de mercado e alimentos | Achadinhos da Lia',
+		description:
+			'Confira ofertas de mercearia, café, doces, snacks e bebidas selecionadas pela Lia.',
+		intro:
+			'Encontre itens de mercearia, café e chás, doces, snacks e bebidas publicados na seleção da Lia. Antes de comprar, confira validade, quantidade, peso e condições de entrega informadas pelo vendedor.',
+		related: ['casa', 'beleza', 'pet-shop']
+	},
+	{
 		categoryId: 'viagem',
 		title: 'Achadinhos para viagem | Achadinhos da Lia',
 		description:
@@ -207,8 +216,15 @@ export function categoryTree(products: ShowcaseProduct[], parentId: string): Cat
 	return buildTree(membershipCounts(products), parentId);
 }
 
+/** Slugs do sitemap a partir de contagens agregadas. */
+export function sitemapCategorySlugsFromCounts(counts: Map<string, number>): string[] {
+	return CATEGORY_PAGES.filter((page) => isIndexableCategory(counts.get(page.slug) ?? 0)).map(
+		(page) => page.slug
+	);
+}
+
 /** Produtos por categoria (mesma pertinência de isInCategory), contados em uma única passada. */
-function membershipCounts(products: ShowcaseProduct[]): Map<string, number> {
+export function membershipCounts(products: ShowcaseProduct[]): Map<string, number> {
 	const counts = new Map<string, number>();
 	for (const product of products) {
 		const ids = new Set<string>();
@@ -239,7 +255,11 @@ function buildTree(counts: Map<string, number>, parentId: string): CategoryNavNo
 
 /** Categorias primárias com página e produtos suficientes, com seus ramos. */
 export function categoryPagesWithProducts(products: ShowcaseProduct[]): CategoryNavNode[] {
-	const counts = membershipCounts(products);
+	return categoryPagesFromCounts(membershipCounts(products));
+}
+
+/** Mesma navegação, a partir de contagens já agregadas (sem carregar o catálogo). */
+export function categoryPagesFromCounts(counts: Map<string, number>): CategoryNavNode[] {
 	return CATEGORY_PAGES.map((page) => ({
 		slug: page.slug,
 		label: page.label,

@@ -278,10 +278,43 @@
 			.slice()
 			.sort((left, right) => count(right, 'eventCount') - count(left, 'eventCount'))
 	);
+	const storeLabel = (store: string) =>
+		store === 'shopee'
+			? 'Shopee'
+			: store === 'mercado-livre'
+				? 'Mercado Livre'
+				: store === 'outra'
+					? 'Outra loja'
+					: store || '(não informado)';
+	const stores = $derived(
+		(reports?.affiliateStores ?? [])
+			.slice()
+			.sort((left, right) => count(right, 'eventCount') - count(left, 'eventCount'))
+	);
+	const maxStoreValue = $derived(Math.max(1, ...stores.map((row) => count(row, 'eventCount'))));
+	// Cliques afiliados por origem, para cruzar com as sessões da aquisição.
+	const clicksBySource = $derived.by(() => {
+		const map = new Map<string, number>();
+		for (const row of reports?.affiliateBySource ?? []) {
+			const key = `${value(row, 'sessionSource')}\u0000${value(row, 'sessionMedium')}`;
+			map.set(key, (map.get(key) ?? 0) + count(row, 'eventCount'));
+		}
+		return map;
+	});
+	const sourceClicks = (source: (typeof sources)[number]) =>
+		clicksBySource.get(
+			`${value(source, 'sessionSource')}\u0000${value(source, 'sessionMedium')}`
+		) ?? 0;
+	const pages = $derived(
+		(reports?.affiliateByPage ?? [])
+			.slice()
+			.sort((left, right) => count(right, 'eventCount') - count(left, 'eventCount'))
+			.slice(0, 8)
+	);
+	const maxPageValue = $derived(Math.max(1, ...pages.map((row) => count(row, 'eventCount'))));
 	const maxCategoryValue = $derived(
 		Math.max(1, ...categoryMetrics.flatMap((metric) => [metric.selected, metric.affiliate]))
 	);
-	const maxDomainValue = $derived(Math.max(1, ...domains.map((row) => count(row, 'eventCount'))));
 
 	async function changePeriod(days: number) {
 		await goto(`/admin?days=${days}`);
@@ -681,13 +714,19 @@
 					<div class="panel-heading">
 						<div>
 							<h2>Origem dos visitantes</h2>
-							<p>Sessões por origem e mídia</p>
+							<p>Sessões e cliques afiliados por origem e mídia</p>
 						</div>
 					</div>
 					{#if sources.length}
 						<div class="table-scroll">
 							<table>
-								<thead><tr><th>Origem / mídia</th><th>Sessões</th><th>Usuários</th></tr></thead>
+								<thead
+									><tr
+										><th>Origem / mídia</th><th>Sessões</th><th>Usuários</th><th
+											>Cliques afiliados</th
+										><th>Cliques/sessão</th></tr
+									></thead
+								>
 								<tbody>
 									{#each sources as source, index}
 										<tr>
@@ -698,6 +737,12 @@
 											>
 											<td>{formatNumber(count(source, 'sessions'))}</td>
 											<td>{formatNumber(count(source, 'totalUsers'))}</td>
+											<td>{formatNumber(sourceClicks(source))}</td>
+											<td
+												>{count(source, 'sessions') > 0
+													? `${((sourceClicks(source) / count(source, 'sessions')) * 100).toFixed(1).replace('.', ',')}%`
+													: '—'}</td
+											>
 										</tr>
 									{/each}
 								</tbody>
@@ -711,31 +756,72 @@
 				<section class="panel">
 					<div class="panel-heading">
 						<div>
-							<h2>Domínios de destino</h2>
-							<p>Distribuição dos cliques afiliados</p>
+							<h2>Lojas de destino</h2>
+							<p>Cliques afiliados por loja (domínio como detalhe)</p>
 						</div>
 					</div>
-					{#if domains.length}
+					{#if stores.length}
 						<div class="space-y-4">
-							{#each domains as domain}
-								{@const name = value(domain, 'customEvent:link_domain')}
-								{@const clicks = count(domain, 'eventCount')}
+							{#each stores as store}
+								{@const name = storeLabel(value(store, 'customEvent:affiliate_store'))}
+								{@const clicks = count(store, 'eventCount')}
 								<div>
 									<div class="mb-2 flex justify-between gap-3 text-sm">
-										<strong class="truncate text-lia-navy">{name || '(não informado)'}</strong>
+										<strong class="truncate text-lia-navy">{name}</strong>
 										<span class="font-bold text-lia-ink">{formatNumber(clicks)}</span>
 									</div>
 									<div class="bar-track h-2.5">
 										<span
 											class="bar-fill bg-lia-orange"
-											style={`width:${(clicks / maxDomainValue) * 100}%`}
+											style={`width:${(clicks / maxStoreValue) * 100}%`}
+										></span>
+									</div>
+								</div>
+							{/each}
+						</div>
+						{#if domains.length}
+							<p class="panel-footnote">
+								Por domínio: {domains
+									.map(
+										(domain) =>
+											`${value(domain, 'customEvent:link_domain') || '(não informado)'} ${formatNumber(count(domain, 'eventCount'))}`
+									)
+									.join(' · ')}
+							</p>
+						{/if}
+					{:else}
+						<p class="empty-note">Sem cliques afiliados por loja neste período.</p>
+					{/if}
+				</section>
+
+				<section class="panel">
+					<div class="panel-heading">
+						<div>
+							<h2>Páginas que geram clique</h2>
+							<p>Cliques afiliados por página do site</p>
+						</div>
+					</div>
+					{#if pages.length}
+						<div class="space-y-4">
+							{#each pages as page}
+								{@const path = value(page, 'pagePath')}
+								{@const clicks = count(page, 'eventCount')}
+								<div>
+									<div class="mb-2 flex justify-between gap-3 text-sm">
+										<strong class="truncate text-lia-navy">{path || '/'}</strong>
+										<span class="font-bold text-lia-ink">{formatNumber(clicks)}</span>
+									</div>
+									<div class="bar-track h-2.5">
+										<span
+											class="bar-fill bg-lia-navy"
+											style={`width:${(clicks / maxPageValue) * 100}%`}
 										></span>
 									</div>
 								</div>
 							{/each}
 						</div>
 					{:else}
-						<p class="empty-note">Sem cliques afiliados por domínio neste período.</p>
+						<p class="empty-note">Sem cliques afiliados por página neste período.</p>
 					{/if}
 				</section>
 			</div>

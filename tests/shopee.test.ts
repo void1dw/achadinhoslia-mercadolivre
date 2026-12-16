@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	ShopeeError,
+	isShopeeProductLink,
 	lookupShopeeOfferByUrl,
 	offerFromNode,
 	parseShopeeProductUrl,
+	resolveShopeeShortLink,
 	searchShopeeOffers
 } from '../src/lib/server/shopee.ts';
 
@@ -22,7 +24,7 @@ test('extrai shop/item dos formatos de link da Shopee', () => {
 	assert.equal(parseShopeeProductUrl('não é url'), null);
 });
 
-test('converte oferta da API para o cadastro, com preço anterior estimado', () => {
+test('converte oferta da API sem inventar preço anterior a partir do desconto', () => {
 	const offer = offerFromNode({
 		itemId: 456,
 		shopId: '123',
@@ -39,11 +41,22 @@ test('converte oferta da API para o cadastro, com preço anterior estimado', () 
 		shopId: '123',
 		name: 'Fone Bluetooth',
 		url: 'https://s.shopee.com.br/xyz',
+		isAffiliateLink: true,
 		image: 'https://cf.shopee.com.br/file/fone.jpg',
 		price: 49.9,
 		priceMax: 79.9,
-		previousPrice: 99.8
+		discountRate: 50
 	});
+	// Sem offerLink, o link é comum e a tela precisa saber disso.
+	const semAfiliado = offerFromNode({
+		itemId: 1,
+		shopId: 2,
+		productName: 'Produto X',
+		productLink: 'https://shopee.com.br/X-i.2.1',
+		imageUrl: 'https://cf.shopee.com.br/file/x.jpg',
+		priceMin: 10
+	});
+	assert.equal(semAfiliado?.isAffiliateLink, false);
 	assert.equal(offerFromNode({ itemId: 1, shopId: 2, productName: 'X' }), null);
 	assert.equal(offerFromNode(null), null);
 });
@@ -105,4 +118,31 @@ test('link sem ids reconhecíveis nem chama a API', async () => {
 		() => lookupShopeeOfferByUrl(credentials, 'https://s.shopee.com.br/abc', fakeFetcher({})),
 		(error: unknown) => error instanceof ShopeeError && /Não reconheci/.test(error.message)
 	);
+});
+
+test('link curto de afiliado resolve seguindo redirect dentro da Shopee', async () => {
+	assert.equal(isShopeeProductLink('https://s.shopee.com.br/abc123'), true);
+	assert.equal(isShopeeProductLink('https://example.com/abc'), false);
+	const fetcher = (async (input: string) => {
+		if (input === 'https://s.shopee.com.br/abc123')
+			return new Response(null, {
+				status: 302,
+				headers: { location: 'https://shopee.com.br/Fone-i.123.456?sp_atk=x' }
+			});
+		throw new Error(`fetch inesperado: ${input}`);
+	}) as typeof fetch;
+	assert.deepEqual(await resolveShopeeShortLink('https://s.shopee.com.br/abc123', fetcher), {
+		shopId: '123',
+		itemId: '456'
+	});
+});
+
+test('redirect para fora da Shopee não é seguido', async () => {
+	const fetcher = (async () =>
+		new Response(null, {
+			status: 302,
+			headers: { location: 'https://example.com/Fone-i.123.456' }
+		})) as typeof fetch;
+	assert.equal(await resolveShopeeShortLink('https://s.shopee.com.br/abc123', fetcher), null);
+	assert.equal(await resolveShopeeShortLink('https://example.com/abc', fetcher), null);
 });
