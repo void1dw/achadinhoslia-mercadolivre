@@ -165,5 +165,23 @@
 		{/if}
 	</main>
 
+	<div
+		class="fixed right-0 bottom-0 left-0 z-40 flex items-center gap-3 border-t border-lia-line bg-white/95 px-4 py-3 backdrop-blur md:hidden"
+	>
+		<div class="min-w-0">
+			<p class="truncate text-sm font-bold text-lia-navy">{product.name}</p>
+			<p class="text-lg leading-tight font-black text-lia-navy">{priceLabel(product)}</p>
+		</div>
+		<a
+			href={product.url}
+			target="_blank"
+			rel="noopener noreferrer sponsored"
+			class="ml-auto shrink-0 rounded-full bg-lia-orange px-6 py-3 font-black text-white"
+			onclick={(event) => handleProductAffiliateClick(event, product, 'produto', 'CTA fixo mobile')}
+		>
+			Ver oferta
+		</a>
+	</div>
+
 	<SiteFooter />
 </div>

@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { ArrowUp, Cloud, Eye, ShieldCheck, ShoppingBag, Sparkles } from '@lucide/svelte';
 	import { onMount } from 'svelte';
+	import { CATEGORY_PAGES } from '../category-pages';
 	import { WHATSAPP_GROUP_URL } from '../config';
 	import { isSecureConnection } from '../trust';
 
@@ -31,6 +32,7 @@
 					>
 						Grupo de ofertas no WhatsApp
 					</a>
+					<a class="footer-group focus-ring" href={resolve('/sobre')}>Sobre a Lia</a>
 					<a class="footer-group focus-ring" href={resolve('/privacidade')}>Privacidade e cookies</a
 					>
 				</div>
@@ -39,6 +41,12 @@
 				Voltar ao topo <ArrowUp size={15} />
 			</a>
 		</div>
+
+		<nav class="footer-categories" aria-label="Categorias de achadinhos">
+			{#each CATEGORY_PAGES as category (category.slug)}
+				<a class="focus-ring" href={`/categoria/${category.slug}`}>{category.label}</a>
+			{/each}
+		</nav>
 
 		<section class="trust" aria-label="Confiança e transparência">
 			<ul class="trust-list">
@@ -137,6 +145,23 @@
 	}
 	.footer-title span {
 		color: var(--lia-orange);
+	}
+	.footer-categories {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1.1rem;
+		margin-top: 1.6rem;
+		padding-top: 1.4rem;
+		border-top: 1px solid rgb(255 255 255 / 14%);
+	}
+	.footer-categories a {
+		color: #c9d8f5;
+		font-size: 0.9rem;
+		font-weight: 600;
+	}
+	.footer-categories a:hover {
+		color: #fff;
+		text-decoration: underline;
 	}
 	.footer-group {
 		display: inline-flex;

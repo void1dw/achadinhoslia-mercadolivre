@@ -30,6 +30,7 @@ export async function loadPublicPageUrls(
 		{ url: PUBLIC_SITE_URL, lastmod },
 		{ url: new URL('/catalogo', PUBLIC_SITE_URL).toString(), lastmod },
 		...categoryUrls,
+		{ url: new URL('/sobre', PUBLIC_SITE_URL).toString() },
 		{ url: new URL('/privacidade', PUBLIC_SITE_URL).toString() }
 	];
 }

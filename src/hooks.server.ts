@@ -68,6 +68,28 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (shouldSendHsts(event.url)) {
 		response.headers.set('strict-transport-security', HSTS_HEADER);
 	}
+	// Headers de segurança em toda resposta (inclusive as que vão pro cache de borda).
+	response.headers.set('x-content-type-options', 'nosniff');
+	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+	response.headers.set('x-frame-options', 'DENY');
+	response.headers.set(
+		'permissions-policy',
+		'camera=(), microphone=(), geolocation=(), payment=()'
+	);
+	response.headers.set(
+		'content-security-policy',
+		[
+			"default-src 'self'",
+			"script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+			"style-src 'self' 'unsafe-inline'",
+			"img-src 'self' https: data:",
+			"font-src 'self' data:",
+			"connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com",
+			"frame-ancestors 'none'",
+			"base-uri 'self'",
+			"form-action 'self'"
+		].join('; ')
+	);
 
 	if (
 		cache &&

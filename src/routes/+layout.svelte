@@ -9,6 +9,9 @@
 
 <svelte:head>
 	<link rel="icon" type="image/png" href="/favicon-v2.png" />
+	<link rel="apple-touch-icon" href="/favicon-v2.png" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<meta name="theme-color" content="#0d286b" />
 </svelte:head>
 
 {@render children()}
