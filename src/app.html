@@ -50,6 +50,18 @@
 				});
 				sync();
 			})();
+			// Consent Mode: medição sem cookies até a pessoa aceitar no banner
+			// (escolha guardada em localStorage; ver CookieConsent.svelte).
+			var consent = null;
+			try {
+				consent = localStorage.getItem('lia-consentimento-cookies');
+			} catch (e) {}
+			gtag('consent', 'default', {
+				analytics_storage: consent === 'aceito' ? 'granted' : 'denied',
+				ad_storage: 'denied',
+				ad_user_data: 'denied',
+				ad_personalization: 'denied'
+			});
 			gtag('js', new Date());
 			gtag('config', 'G-LE7LEHM879');
 		</script>

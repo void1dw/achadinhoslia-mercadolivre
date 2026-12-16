@@ -43,8 +43,8 @@
 
 	<h2 class="mt-8 text-xl font-bold text-lia-navy">Suas escolhas</h2>
 	<p class="mt-2 leading-relaxed">
-		Você pode bloquear ou apagar cookies nas configurações do navegador e usar o complemento de
-		desativação do Google Analytics. O site continua funcionando; só perdemos a medição da sua
-		visita.
+		Na primeira visita mostramos um aviso para aceitar ou recusar os cookies de medição; sem o seu
+		aceite, o Google Analytics roda sem cookies. Você também pode bloquear ou apagar cookies nas
+		configurações do navegador. O site continua funcionando dos dois jeitos.
 	</p>
 </main>

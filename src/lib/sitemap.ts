@@ -34,6 +34,7 @@ export function buildSitemapIndex(sitemapUrls: string[]): string {
  * entram aqui como `sitemap-produtos-N.xml` sem mudar a rota /sitemap.xml.
  */
 export const PAGES_SITEMAP_PATH = '/sitemap-paginas.xml';
+export const PRODUCTS_SITEMAP_PATH = '/sitemap-produtos.xml';
 
 export const SITEMAP_HEADERS = {
 	'content-type': 'application/xml; charset=utf-8',

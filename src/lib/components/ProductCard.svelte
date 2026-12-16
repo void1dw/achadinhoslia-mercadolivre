@@ -79,6 +79,9 @@
 			</div>
 		</div>
 	</a>
+	<a class="details-link focus-ring" href={`/produto/${encodeURIComponent(product.id)}`}>
+		Detalhes do produto
+	</a>
 	{#if onfavorite}
 		<button
 			type="button"
@@ -115,6 +118,16 @@
 			animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 			animation-delay: calc(var(--i) * 35ms);
 		}
+	}
+	.details-link {
+		padding: 0 14px 12px;
+		color: #475467;
+		font-size: 0.78rem;
+		font-weight: 700;
+	}
+	.details-link:hover {
+		color: var(--lia-orange);
+		text-decoration: underline;
 	}
 	.favorite {
 		position: absolute;

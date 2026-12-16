@@ -170,6 +170,35 @@ export async function listRecentProducts(db: D1Database, limit: number): Promise
 	}
 }
 
+/** Relacionados da mesma categoria (folha primeiro), sem ler o catálogo inteiro. */
+export async function listRelatedProducts(
+	db: D1Database,
+	categoryPath: string[],
+	excludeId: string,
+	limit = 8
+): Promise<Product[]> {
+	const primary = categoryPath[0];
+	if (!primary) return [];
+	const leaf = categoryPath[categoryPath.length - 1];
+	const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 1), 50);
+	const query = (columns: string) =>
+		db
+			.prepare(
+				`SELECT ${columns} FROM products
+				 WHERE id != ? AND (category_id = ? OR category_id LIKE ?)
+				 ORDER BY (category_id = ?) DESC, published_at DESC, id ASC
+				 LIMIT ?`
+			)
+			.bind(excludeId, primary, `${primary}-%`, leaf, safeLimit)
+			.all<ProductRow>();
+	try {
+		return (await query(COLUMNS)).results.map(toProduct);
+	} catch (error) {
+		if (!isMissingFeaturedColumn(error)) throw error;
+		return (await query(BASE_COLUMNS)).results.map(toProduct);
+	}
+}
+
 /** Só os marcados no top 10 manual, na ordem escolhida. */
 export async function listFeaturedProducts(db: D1Database): Promise<Product[]> {
 	try {
