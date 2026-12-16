@@ -27,26 +27,59 @@ function sendEvent(eventName: string, parameters: AnalyticsParameters): void {
 	}
 }
 
-export function isMercadoLivreLink(url: string): boolean {
+function hostnameOf(url: string): string | null {
 	try {
-		const hostname = new URL(url).hostname.toLowerCase();
-		return (
-			hostname === 'mercadolivre.com.br' ||
-			hostname.endsWith('.mercadolivre.com.br') ||
-			hostname === 'mercadolivre.com'
-		);
+		const parsed = new URL(url);
+		return parsed.protocol === 'https:' ? parsed.hostname.toLowerCase() : null;
 	} catch {
-		return false;
+		return null;
 	}
 }
 
+export function isMercadoLivreLink(url: string): boolean {
+	const hostname = hostnameOf(url);
+	return (
+		hostname !== null &&
+		(hostname === 'mercadolivre.com.br' ||
+			hostname.endsWith('.mercadolivre.com.br') ||
+			hostname === 'mercadolivre.com' ||
+			hostname.endsWith('.mercadolivre.com') ||
+			hostname === 'meli.la')
+	);
+}
+
+export function isShopeeLink(url: string): boolean {
+	const hostname = hostnameOf(url);
+	return (
+		hostname !== null &&
+		(hostname === 'shopee.com.br' ||
+			hostname.endsWith('.shopee.com.br') ||
+			hostname === 'shope.ee' ||
+			hostname === 'shp.ee' ||
+			hostname.endsWith('.shp.ee'))
+	);
+}
+
+/** Loja do link de afiliado, para o parâmetro affiliate_store do GA4. */
+export function affiliateStore(url: string): 'shopee' | 'mercado-livre' | 'outra' | null {
+	if (hostnameOf(url) === null) return null;
+	if (isShopeeLink(url)) return 'shopee';
+	if (isMercadoLivreLink(url)) return 'mercado-livre';
+	return 'outra';
+}
+
 function sendAffiliateClick(product: ShowcaseProduct): void {
-	if (!isMercadoLivreLink(product.url)) return;
+	// Qualquer loja conta: a vitrine é multi-loja (maioria Shopee). Antes só o
+	// Mercado Livre gerava affiliate_click e o restante sumia do relatório.
+	const store = affiliateStore(product.url);
+	if (store === null) return;
 
 	const linkDomain = new URL(product.url).hostname.toLowerCase();
 	sendEvent('affiliate_click', {
 		currency: CURRENCY,
+		value: product.price,
 		link_domain: linkDomain,
+		affiliate_store: store,
 		affiliate_product_id: product.id,
 		affiliate_product_name: product.name,
 		affiliate_product_category: product.categoryLabel,
@@ -71,6 +104,7 @@ export function trackProductListClick(
 		item_list_id: itemListId,
 		item_list_name: itemListName,
 		currency: CURRENCY,
+		value: product.price,
 		transport_type: 'beacon',
 		items: [
 			{

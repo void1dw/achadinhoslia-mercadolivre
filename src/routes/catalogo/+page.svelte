@@ -9,7 +9,6 @@
 	import { PUBLIC_SITE_URL } from '../../lib/config';
 	import { jsonLdScript } from '../../lib/json-ld';
 	import { SOCIAL_IMAGE } from '../../lib/seo';
-	import { isAchadinho } from '../../lib/products';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -35,14 +34,15 @@
 			}
 		]
 	};
-	const isDefault = $derived(
-		data.query.q === '' &&
-			data.query.category === '' &&
-			data.query.sort === 'recentes' &&
-			data.query.page === 1
+	const isFiltered = $derived(
+		data.query.q !== '' || data.query.category !== '' || data.query.sort !== 'recentes'
 	);
-	// Versões filtradas apontam para a própria URL (normalizada); a padrão aponta para /catalogo.
-	const pageUrl = $derived(new URL(catalogHref(data.query), PUBLIC_SITE_URL).toString());
+	// Filtro/busca/ordenação: fora do índice e canonical para o /catalogo limpo
+	// (canonical para si mesmo + noindex é sinal contraditório para o buscador).
+	// Paginação pura continua indexável, com canonical para a própria página.
+	const pageUrl = $derived(
+		isFiltered ? canonical : new URL(catalogHref(data.query), PUBLIC_SITE_URL).toString()
+	);
 	const description =
 		'Catálogo completo da Achadinhos da Lia: busque e filtre todos os produtos, incluindo os achadinhos selecionados.';
 
@@ -63,7 +63,7 @@
 	<title>Catálogo completo | Achadinhos da Lia</title>
 	<meta name="description" content={description} />
 	<link rel="canonical" href={pageUrl} />
-	<meta name="robots" content={isDefault ? 'index, follow' : 'noindex, follow'} />
+	<meta name="robots" content={isFiltered ? 'noindex, follow' : 'index, follow'} />
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="Achadinhos da Lia" />
 	<meta property="og:locale" content="pt_BR" />
@@ -85,8 +85,7 @@
 
 <div class="min-h-screen font-sans antialiased">
 	<SiteHeader
-		achadinhos={data.counts.achadinhos}
-		catalog={data.counts.catalog}
+		total={data.counts.total}
 		favoriteCount={0}
 		onshowfavorites={() => {}}
 		showFavorites={false}
@@ -161,7 +160,7 @@
 			{#if data.total === 0}
 				<div class="empty">
 					<p class="font-bold text-lia-navy">Não encontramos produtos com esses critérios.</p>
-					{#if !isDefault}
+					{#if isFiltered}
 						<a class="empty-link focus-ring" href={CATALOG_PATH}>Limpar busca e filtros</a>
 					{/if}
 				</div>
@@ -171,7 +170,7 @@
 						<ProductCard
 							{product}
 							{index}
-							achadinho={isAchadinho(product)}
+							featured={product.featuredRank !== undefined}
 							onproductclick={(item) => trackProductListClick(item, 'catalog', 'Catálogo completo')}
 						/>
 					{/each}

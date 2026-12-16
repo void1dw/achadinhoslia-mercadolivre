@@ -36,8 +36,14 @@ export async function loadAdminReport(
 	}
 
 	try {
-		const payload = (await response.json()) as { reports: Ga4Reports };
-		return { state: 'ready', reports: payload.reports };
+		const payload: unknown = await response.json();
+		const reports =
+			typeof payload === 'object' && payload !== null
+				? (payload as { reports?: unknown }).reports
+				: undefined;
+		if (typeof reports !== 'object' || reports === null)
+			throw new Error('Resposta do relatório sem o campo reports.');
+		return { state: 'ready', reports: reports as Ga4Reports };
 	} catch (error) {
 		console.error('GA4 dashboard response could not be read:', error);
 		return {
