@@ -42,7 +42,7 @@
 		target="_blank"
 		rel="noopener noreferrer sponsored"
 		class="product-link focus-ring"
-		aria-label="{product.name}, ver no Mercado Livre"
+		aria-label="{product.name}, ver oferta"
 		onclick={handleProductClick}
 		onauxclick={handleProductClick}
 	>
@@ -71,7 +71,7 @@
 					<strong class="current-price">{priceLabel(product)}</strong>
 				</div>
 				<span class="cta" aria-hidden="true">
-					Ver no Mercado Livre <ExternalLink size={15} />
+					Ver oferta <ExternalLink size={15} />
 				</span>
 			</div>
 		</div>

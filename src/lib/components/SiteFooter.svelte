@@ -38,8 +38,8 @@
 				{/if}
 				<li class="trust-item">
 					<span class="seal"><ShoppingBag size={22} aria-hidden="true" /></span>
-					<strong>Compra no Mercado Livre</strong>
-					<span class="trust-note">Você compra diretamente no Mercado Livre.</span>
+					<strong>Compra na loja</strong>
+					<span class="trust-note">Você compra diretamente na loja do produto.</span>
 				</li>
 				<li class="trust-item">
 					<span class="seal"><Eye size={22} aria-hidden="true" /></span>
@@ -62,7 +62,7 @@
 				Seleção independente de ofertas e cupons.
 			</p>
 			<p class="disclosure">
-				Sem vínculo oficial com o Mercado Livre. Preço e disponibilidade são definidos pela loja e podem
+				Seleção independente. Preço e disponibilidade são definidos pela loja e podem
 				mudar.
 			</p>
 			<span class="copyright">© {new Date().getFullYear()} Achadinhos da Lia</span>

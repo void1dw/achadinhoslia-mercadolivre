@@ -155,10 +155,10 @@
 </script>
 
 <svelte:head>
-	<title>Achadinhos da Lia | Ofertas do Mercado Livre</title>
+	<title>Achadinhos da Lia | Ofertas selecionadas</title>
 	<meta
 		name="description"
-		content="Encontre ofertas do Mercado Livre selecionadas pela Lia. Compare preços e salve seus achados favoritos."
+		content="Encontre ofertas selecionadas pela Lia. Compare preços e salve seus achados favoritos."
 	/>
 	<link rel="canonical" href={PUBLIC_SITE_URL} />
 	<meta name="theme-color" content="#0d286b" />
@@ -170,17 +170,17 @@
 	<meta property="og:site_name" content="Achadinhos da Lia" />
 	<meta
 		property="og:description"
-		content="Ofertas do Mercado Livre selecionadas pela Lia. Compare preços e salve seus achados favoritos."
+		content="Ofertas selecionadas pela Lia. Compare preços e salve seus achados favoritos."
 	/>
 	<meta property="og:image" content={new URL(SOCIAL_IMAGE.path, PUBLIC_SITE_URL).toString()} />
 	<meta property="og:image:width" content={String(SOCIAL_IMAGE.width)} />
 	<meta property="og:image:height" content={String(SOCIAL_IMAGE.height)} />
 	<meta property="og:image:alt" content={SOCIAL_IMAGE.alt} />
 	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:title" 	content="Achadinhos da Lia | Ofertas do Mercado Livre" />
+	<meta name="twitter:title" content="Achadinhos da Lia | Ofertas selecionadas" />
 	<meta
 		name="twitter:description"
-		content="Ofertas do Mercado Livre selecionadas pela Lia. Confira preços antes de comprar."
+		content="Ofertas selecionadas pela Lia. Confira preços antes de comprar."
 	/>
 	<meta name="twitter:image" content={new URL(SOCIAL_IMAGE.path, PUBLIC_SITE_URL).toString()} />
 	<meta name="twitter:image:alt" content={SOCIAL_IMAGE.alt} />

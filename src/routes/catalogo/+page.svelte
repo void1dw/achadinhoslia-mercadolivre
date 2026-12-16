@@ -44,7 +44,7 @@
 	// Versões filtradas apontam para a própria URL (normalizada); a padrão aponta para /catalogo.
 	const pageUrl = $derived(new URL(catalogHref(data.query), PUBLIC_SITE_URL).toString());
 	const description =
-		'Catálogo completo da Achadinhos da Lia: busque e filtre todos os produtos do Mercado Livre, incluindo os achadinhos selecionados.';
+		'Catálogo completo da Achadinhos da Lia: busque e filtre todos os produtos, incluindo os achadinhos selecionados.';
 
 	/* Números de página próximos da atual, com a primeira e a última sempre acessíveis. */
 	const pages = $derived.by(() => {

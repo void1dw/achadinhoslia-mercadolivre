@@ -37,11 +37,11 @@
 	<div
 		class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-3 px-4 py-4 sm:px-6 md:grid-cols-2 md:py-8"
 	>
-		<h1 class="sr-only md:hidden">Ofertas do Mercado Livre com desconto: seleção da Lia</h1>
+		<h1 class="sr-only md:hidden">Ofertas com desconto: seleção da Lia</h1>
 		<div class="hidden min-w-0 md:block">
 			<h1 class="selection-badge">
 				<Sparkles size={17} class="spark" aria-hidden="true" />
-				<span class="sr-only">Ofertas do Mercado Livre com desconto: </span>
+				<span class="sr-only">Ofertas com desconto: </span>
 				<span>Seleção da Lia</span>
 			</h1>
 			<p class="selection-intro">Ofertas escolhidas para você descobrir com calma.</p>

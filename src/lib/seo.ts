@@ -3,5 +3,5 @@ export const SOCIAL_IMAGE = {
 	path: '/social-achadinhos-da-lia.jpg',
 	width: 1200,
 	height: 630,
-	alt: 'Achadinhos da Lia: ofertas do Mercado Livre selecionadas pela Lia'
+	alt: 'Achadinhos da Lia: ofertas selecionadas pela Lia'
 } as const;

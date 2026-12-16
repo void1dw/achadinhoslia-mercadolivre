@@ -33,7 +33,7 @@ const PAGE_SEO: PageSeo[] = [
 		description:
 			'Confira ofertas de eletrônicos, celulares, computadores e itens de áudio selecionados pela Lia.',
 		intro:
-			'Encontre eletrônicos selecionados pela Lia para trabalho, estudo, entretenimento e uso diário. Compare as opções disponíveis por tipo de produto e preço, conferindo sempre especificações, compatibilidade e disponibilidade no Mercado Livre.',
+			'Encontre eletrônicos selecionados pela Lia para trabalho, estudo, entretenimento e uso diário. Compare as opções disponíveis por tipo de produto e preço, conferindo sempre especificações, compatibilidade e disponibilidade na loja.',
 		related: ['casa', 'automotivo', 'ferramentas']
 	},
 	{
