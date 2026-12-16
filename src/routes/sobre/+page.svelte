@@ -7,6 +7,9 @@
 	import { PUBLIC_SITE_URL, WHATSAPP_GROUP_URL } from '../../lib/config';
 	import { jsonLdScript } from '../../lib/json-ld';
 	import { SOCIAL_IMAGE } from '../../lib/seo';
+	import type { PageData } from './$types';
+
+	let { data }: { data: PageData } = $props();
 
 	const canonical = new URL('/sobre', PUBLIC_SITE_URL).toString();
 	const title = 'Sobre a Achadinhos da Lia | Quem seleciona as ofertas';
@@ -54,7 +57,12 @@
 </svelte:head>
 
 <div class="min-h-screen font-sans antialiased">
-	<SiteHeader total={0} favoriteCount={0} onshowfavorites={() => {}} showFavorites={false} />
+	<SiteHeader
+		total={data.catalogTotal}
+		favoriteCount={0}
+		onshowfavorites={() => {}}
+		showFavorites={false}
+	/>
 
 	<main class="mx-auto max-w-3xl px-4 pt-10 pb-12 sm:px-6">
 		<h1 class="text-3xl font-extrabold text-lia-navy sm:text-4xl">Sobre a Achadinhos da Lia</h1>

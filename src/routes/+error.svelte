@@ -3,6 +3,9 @@
 	import { resolve } from '$app/paths';
 	import SiteFooter from '../lib/components/SiteFooter.svelte';
 	import SiteHeader from '../lib/components/SiteHeader.svelte';
+	import type { LayoutData } from './$types';
+
+	let { data }: { data: LayoutData } = $props();
 
 	const notFound = $derived(page.status === 404);
 </script>
@@ -13,7 +16,12 @@
 </svelte:head>
 
 <div class="min-h-screen font-sans antialiased">
-	<SiteHeader total={0} favoriteCount={0} onshowfavorites={() => {}} showFavorites={false} />
+	<SiteHeader
+		total={data.catalogTotal}
+		favoriteCount={0}
+		onshowfavorites={() => {}}
+		showFavorites={false}
+	/>
 
 	<main class="mx-auto max-w-3xl px-4 pt-16 pb-16 text-center sm:px-6">
 		<img
