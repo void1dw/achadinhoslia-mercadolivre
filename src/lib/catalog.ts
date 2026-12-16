@@ -1,6 +1,6 @@
 import { isInCategory } from './categories';
 import { normalizeText } from './format';
-import { byNewest, isAchadinho, toShowcase } from './products';
+import { byNewest, toShowcase } from './products';
 import type { Product, ShowcaseProduct } from './types';
 
 export const CATALOG_PAGE_SIZE = 48;
@@ -17,26 +17,27 @@ export type CatalogQuery = {
 };
 
 export type CatalogCounts = {
-	/** Produtos exibidos no Catálogo Completo (inclui os Achadinhos). */
-	catalog: number;
-	achadinhos: number;
+	/** Produtos na vitrine (home, categorias e catálogo mostram o mesmo conjunto). */
+	total: number;
+	/** Quantos estão marcados manualmente no top 10 do dia. */
+	featured: number;
 };
 
 /**
- * Separa a base nas duas áreas. `achadinhos` é o único conjunto enviado à home e às categorias;
- * os demais produtos só chegam ao navegador pela rota /catalogo.
+ * Conjunto público único: todo produto com categoria válida aparece na home, nas
+ * categorias e no catálogo. Não há mais separação automática por desconto.
  */
-export function splitProducts(products: Product[]): {
-	achadinhos: Product[];
-	showcaseAchadinhos: ShowcaseProduct[];
+export function showcaseCatalog(products: Product[]): {
+	showcase: ShowcaseProduct[];
 	counts: CatalogCounts;
 } {
 	const showcase = toShowcase(products);
-	const showcaseAchadinhos = showcase.filter(isAchadinho);
 	return {
-		achadinhos: products.filter(isAchadinho),
-		showcaseAchadinhos,
-		counts: { catalog: showcase.length, achadinhos: showcaseAchadinhos.length }
+		showcase,
+		counts: {
+			total: showcase.length,
+			featured: showcase.filter((product) => product.featuredRank !== undefined).length
+		}
 	};
 }
 

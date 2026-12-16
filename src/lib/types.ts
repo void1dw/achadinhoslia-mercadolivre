@@ -9,15 +9,18 @@ export type Product = {
 	previousPrice?: number;
 	/** Maior valor do intervalo de preço original, quando houver. */
 	previousPriceMax?: number;
-	/** Categoria como veio da origem (a classificação fica em ShowcaseProduct). */
+	/** Nome da categoria escolhida manualmente (espelho legível de `categoryId`). */
 	category: string;
-	/** Categoria definida por regra de título (id na taxonomia); ausente = pela origem. */
+	/**
+	 * Id da categoria na taxonomia, escolhido manualmente no /admin ou na planilha.
+	 * Ausente em registros antigos: nesse caso o nome em `category` é resolvido na taxonomia.
+	 */
 	categoryId?: string;
-	/** Regra que justificou `categoryId`, para auditoria. */
-	autoRule?: string;
 	image: string;
 	url: string;
 	publishedAt?: string;
+	/** Posição manual no "top 10 mais quentes do dia" (1..10); ausente = fora do top 10. */
+	featuredRank?: number;
 };
 
 /** Produto pronto para a vitrine: categoria padronizada e campos pré-calculados. */

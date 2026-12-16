@@ -189,8 +189,7 @@
 
 <div class="min-h-screen font-sans antialiased">
 	<SiteHeader
-		achadinhos={data.counts.achadinhos}
-		catalog={data.counts.catalog}
+		total={data.counts.total}
 		favoriteCount={favoriteIds.length}
 		onshowfavorites={() => (favoritesOnly = true)}
 	/>

@@ -6,7 +6,7 @@
 	import LiaStage from './LiaStage.svelte';
 
 	type Props = {
-		/** Os melhores achados do momento (alimentam a órbita e a lista "chegou agora"). */
+		/** Top 10 manual do dia (alimenta a órbita e a lista da primeira dobra). */
 		highlights: ShowcaseProduct[];
 		/** Chamado ao clicar em "Explorar achadinhos". */
 		onexplore: () => void;
@@ -20,10 +20,8 @@
 		paused: () => !inView,
 		orbitPaused: () => interacting
 	});
-	/** Ofertas clicáveis da primeira dobra: maiores descontos entre os achados mais recentes. */
-	const offers = $derived(
-		[...highlights].sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0))
-	);
+	/** Ofertas clicáveis da primeira dobra, na ordem manual do top 10. */
+	const offers = $derived(highlights);
 
 	/** Avisa quando a hero sai da tela, para pausar animações e timers. */
 	function watchVisibility(element: HTMLElement) {

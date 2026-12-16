@@ -3,7 +3,6 @@ import type { PageServerLoad } from './$types';
 import { CATEGORY_BY_ID } from '../../lib/categories';
 import { categoryPagesWithProducts } from '../../lib/category-pages';
 import { parseCatalogQuery, queryCatalog } from '../../lib/catalog';
-import { isAchadinho } from '../../lib/products';
 import { memoizedShowcase } from '../../lib/server/catalog-showcase';
 import { loadFeed, publicCacheControl } from '../../lib/server/feed';
 
@@ -26,7 +25,10 @@ export const load: PageServerLoad = async ({ setHeaders, url }) => {
 		items: result.items,
 		total: result.total,
 		pageCount: result.pageCount,
-		counts: { catalog: showcase.length, achadinhos: showcase.filter(isAchadinho).length },
+		counts: {
+			total: showcase.length,
+			featured: showcase.filter((product) => product.featuredRank !== undefined).length
+		},
 		categories: categoryPagesWithProducts(showcase),
 		unavailable
 	};

@@ -10,8 +10,8 @@
 		/** Posição na lista: define prioridade de carregamento da imagem e o atraso da animação. */
 		index: number;
 		isNew?: boolean;
-		/** Etiqueta "Achadinho" (usada no catálogo, onde há produtos que não são Achadinhos). */
-		achadinho?: boolean;
+		/** Etiqueta do top 10 manual do dia. */
+		featured?: boolean;
 		isFavorite?: boolean;
 		/** Sem este callback o coração não é exibido (o catálogo não tem favoritos). */
 		onfavorite?: (id: string) => void;
@@ -22,7 +22,7 @@
 		product,
 		index,
 		isNew = false,
-		achadinho = false,
+		featured = false,
 		isFavorite = false,
 		onfavorite,
 		onview,
@@ -56,7 +56,7 @@
 				width="300"
 				height="300"
 			/>
-			{#if isNew}<span class="new">Novo</span>{:else if achadinho}<span class="new">Achadinho</span
+			{#if isNew}<span class="new">Novo</span>{:else if featured}<span class="new">Top do dia</span
 				>{/if}
 			{#if product.discountPercent}<span class="disc">{product.discountPercent}% OFF</span>{/if}
 		</div>

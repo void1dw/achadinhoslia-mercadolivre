@@ -1,10 +1,10 @@
 import { SHOW_DEMO_DATA } from '../config';
 import { demoProducts } from '../data/demo-data';
-import { isAchadinho, toShowcase } from '../products';
+import { toShowcase } from '../products';
 import type { Product, ShowcaseProduct } from '../types';
 import { listProducts } from './product-store';
 
-export type AchadinhoFeed = {
+export type ProductFeed = {
 	products: Product[];
 	/** O D1 está ausente ou a consulta falhou: não há produtos confiáveis. */
 	unavailable: boolean;
@@ -12,13 +12,13 @@ export type AchadinhoFeed = {
 
 /**
  * Catálogo público: o D1 (tabela products) é a única fonte. Sem fallback para a origem e
- * sem cache em memória, para que alterações administrativas apareçam já na próxima leitura
+ * sem cache em memória, para que alterações administrativas apareçam já na próxima leitura.
  * As respostas públicas não são armazenadas em cache HTTP/CDN.
  */
 export async function loadFeed(
 	db: D1Database | null | undefined,
 	options: { demo?: boolean } = {}
-): Promise<AchadinhoFeed> {
+): Promise<ProductFeed> {
 	if (options.demo ?? SHOW_DEMO_DATA) return { products: demoProducts, unavailable: false };
 	if (!db) return { products: [], unavailable: true };
 	try {
@@ -34,7 +34,7 @@ export function publicCacheControl(_unavailable: boolean): string {
 	return 'no-store';
 }
 
-/** Achadinhos já classificados para a vitrine. */
-export function achadinhoShowcase(products: Product[]): ShowcaseProduct[] {
-	return toShowcase(products.filter(isAchadinho));
+/** Produtos públicos já preparados para a vitrine (todos, sem filtro automático). */
+export function publicShowcase(products: Product[]): ShowcaseProduct[] {
+	return toShowcase(products);
 }

@@ -14,7 +14,7 @@ import {
 import { isInCategory } from '../../../lib/categories';
 import { INITIAL_PRODUCT_COUNT } from '../../../lib/product-feed';
 import { byNewest } from '../../../lib/products';
-import { splitProducts } from '../../../lib/catalog';
+import { showcaseCatalog } from '../../../lib/catalog';
 import { loadFeed, publicCacheControl } from '../../../lib/server/feed';
 
 export const load: PageServerLoad = async ({ params, setHeaders, url }) => {
@@ -32,10 +32,7 @@ export const load: PageServerLoad = async ({ params, setHeaders, url }) => {
 	const feed = await loadFeed(env.CANDIDATES_DB);
 	const productsUnavailable = feed.unavailable;
 
-	const split = splitProducts(feed.products);
-	const counts = split.counts;
-	// Categorias listam só Achadinhos; o restante fica no /catalogo.
-	const showcaseProducts = split.showcaseAchadinhos;
+	const { showcase: showcaseProducts, counts } = showcaseCatalog(feed.products);
 	const availableCategories = categoryPagesWithProducts(showcaseProducts);
 	const items = categoryProducts(showcaseProducts, category);
 	const subTree = categoryTree(items, category.slug);

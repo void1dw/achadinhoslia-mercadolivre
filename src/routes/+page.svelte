@@ -190,8 +190,7 @@
 
 <div class="min-h-screen font-sans antialiased">
 	<SiteHeader
-		achadinhos={data.counts.achadinhos}
-		catalog={data.counts.catalog}
+		total={data.counts.total}
 		favoriteCount={validFavoriteIds.length}
 		onshowfavorites={() => (filters.favoritesOnly = true)}
 	/>
@@ -228,7 +227,7 @@
 				selectCategory(slug);
 			}}
 		/>
-		<CatalogCallout count={data.counts.catalog} />
+		<CatalogCallout count={data.counts.total} />
 		<CategoryLinks categories={categoryPageLinks} heading="Páginas de categorias" />
 	</main>
 

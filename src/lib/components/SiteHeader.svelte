@@ -4,16 +4,13 @@
 	import SocialLinks from './SocialLinks.svelte';
 
 	let {
-		achadinhos,
-		catalog,
+		total,
 		favoriteCount,
 		onshowfavorites,
 		showFavorites = true
 	}: {
-		/** Produtos classificados como Achadinho (destaque principal). */
-		achadinhos: number;
-		/** Total do Catálogo Completo (informação complementar). */
-		catalog: number;
+		/** Total de produtos na vitrine. */
+		total: number;
 		favoriteCount: number;
 		onshowfavorites: () => void;
 		/** O catálogo não tem favoritos, então esconde o atalho. */
@@ -49,12 +46,12 @@
 					</a>
 				</nav>
 			{/if}
-			<span class="live"><i class="pulse-dot"></i>{format(achadinhos)} <span>achadinhos</span></span
+			<span class="live"><i class="pulse-dot"></i>{format(total)} <span>achadinhos</span></span
 			>
 			<a
 				href={resolve('/catalogo')}
 				class="live live-link"
-				aria-label="Catálogo completo: {format(catalog)} produtos"
+				aria-label="Catálogo completo: {format(total)} produtos"
 			>
 				Catálogo completo
 			</a>

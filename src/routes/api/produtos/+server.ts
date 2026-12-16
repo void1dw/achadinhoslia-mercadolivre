@@ -2,10 +2,10 @@ import { env } from 'cloudflare:workers';
 import { error, json } from '@sveltejs/kit';
 import { categoryProducts, findCategoryPage } from '../../../lib/category-pages';
 import { byNewest } from '../../../lib/products';
-import { achadinhoShowcase, loadFeed } from '../../../lib/server/feed';
+import { loadFeed, publicShowcase } from '../../../lib/server/feed';
 import type { RequestHandler } from './$types';
 
-/** Lista completa de Achadinhos (ou de uma categoria) carregada depois do HTML inicial. */
+/** Lista completa de produtos (ou de uma categoria) carregada depois do HTML inicial. */
 export const GET: RequestHandler = async ({ url }) => {
 	const slug = url.searchParams.get('categoria');
 	const category = slug ? findCategoryPage(slug) : undefined;
@@ -16,7 +16,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		return json([], { status: 503, headers: { 'cache-control': 'no-store', 'retry-after': '60' } });
 	}
 
-	const showcase = achadinhoShowcase(feed.products);
+	const showcase = publicShowcase(feed.products);
 	const items = (category ? categoryProducts(showcase, category) : showcase).sort(byNewest);
 	return json(items, {
 		headers: {
