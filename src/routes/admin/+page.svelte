@@ -352,26 +352,6 @@
 			</p>
 		</div>
 
-		<section class="mt-5 rounded-3xl border border-lia-line bg-white p-5 shadow-sm sm:p-7">
-			<div class="flex flex-wrap items-center justify-between gap-4">
-				<div>
-					<p class="text-xs font-extrabold tracking-[0.18em] text-lia-orange uppercase">
-						Catálogo Mercado Livre
-					</p>
-					<h2 class="mt-1 text-xl font-black text-lia-navy">Gerenciar produtos e links</h2>
-					<p class="mt-1 text-sm text-lia-muted">
-						Adicione produtos manualmente ou por planilha CSV e remova ofertas desatualizadas.
-					</p>
-				</div>
-				<a
-					href={resolve('/admin/products/manage')}
-					class="rounded-xl bg-lia-navy px-4 py-3 text-sm font-bold text-white transition hover:bg-lia-orange"
-				>
-					Catálogo admins
-				</a>
-			</div>
-		</section>
-
 		<section class="live" aria-labelledby="live-heading">
 			<div class="live-head">
 				<div>
