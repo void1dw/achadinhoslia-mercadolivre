@@ -29,4 +29,5 @@ npm run dev
 
 Acesse `/admin/login` e depois `/admin/products/manage` para cadastrar produtos.
 
-Cada produto exige um link HTTPS do Mercado Livre e uma imagem HTTPS.
+Cada produto exige um link HTTPS de afiliado (qualquer loja) e uma imagem HTTPS.
+O guia de uso do admin está em [admin.md](./admin.md).
