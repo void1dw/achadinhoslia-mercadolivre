@@ -3,10 +3,6 @@
 	import { resolve } from '$app/paths';
 	import SiteFooter from '../lib/components/SiteFooter.svelte';
 	import SiteHeader from '../lib/components/SiteHeader.svelte';
-	import type { LayoutData } from './$types';
-
-	let { data }: { data: LayoutData } = $props();
-
 	const notFound = $derived(page.status === 404);
 </script>
 
@@ -17,7 +13,7 @@
 
 <div class="min-h-screen font-sans antialiased">
 	<SiteHeader
-		total={data.catalogTotal}
+		total={page.data.catalogTotal}
 		favoriteCount={0}
 		onshowfavorites={() => {}}
 		showFavorites={false}
