@@ -5,7 +5,7 @@ import type { Product, ShowcaseProduct } from './types';
 /**
  * Desconto em %, só entre valores comparáveis: preço atual e original ambos únicos ou ambos
  * intervalos (compara mínimo com mínimo). Caso contrário, ou sem preço original, não há desconto.
- * É só um selo visual no card: nenhum produto depende de desconto para aparecer na vitrine.
+ * O percentual exibido também determina quais produtos aparecem na home.
  */
 export function discountPercent(product: Product): number | null {
 	const { price, priceMax, previousPrice, previousPriceMax } = product;
@@ -14,6 +14,13 @@ export function discountPercent(product: Product): number | null {
 	const percent = Math.round((1 - price / previousPrice) * 100);
 	// Acima de 90% é desconto inflado/sem fonte: não vira selo na vitrine.
 	return percent > 0 && percent <= 90 ? percent : null;
+}
+
+export const ACHADINHO_MIN_DISCOUNT_PERCENT = 20;
+
+export function isAchadinho(product: Product): boolean {
+	const discount = discountPercent(product);
+	return discount !== null && discount >= ACHADINHO_MIN_DISCOUNT_PERCENT;
 }
 
 /** Teto de desconto aceito no cadastro: acima disso, o preço "de" não tem fonte confiável. */
@@ -59,9 +66,8 @@ export const FEATURED_LIMIT = 10;
 
 /**
  * Prepara os produtos para a vitrine resolvendo a categoria escolhida manualmente
- * (`categoryId`, ou o nome em `category` nos registros antigos). Sem motor automático:
- * nenhuma regra de título reclassifica o produto e nenhum desconto mínimo o esconde.
- * Só fica fora quem está sem categoria válida na taxonomia (o /admin mostra esses casos).
+ * (`categoryId`, ou o nome em `category` nos registros antigos). A categoria inválida
+ * exclui o produto da vitrine; o filtro de desconto é aplicado separadamente na home.
  */
 export function toShowcase(products: Product[]): ShowcaseProduct[] {
 	return products.flatMap((product) => {

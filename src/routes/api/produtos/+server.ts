@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { error, json } from '@sveltejs/kit';
 import { categoryProducts, findCategoryPage } from '../../../lib/category-pages';
 import { parseCatalogQuery, queryCatalog } from '../../../lib/catalog';
-import { byNewest } from '../../../lib/products';
+import { byNewest, isAchadinho } from '../../../lib/products';
 import { loadFeed, publicCacheControl, publicShowcase } from '../../../lib/server/feed';
 import type { RequestHandler } from './$types';
 
@@ -27,7 +27,9 @@ export const GET: RequestHandler = async ({ url }) => {
 		'cache-control': publicCacheControl(false),
 		'x-robots-tag': 'noindex'
 	};
-	const showcase = publicShowcase(feed.products);
+	const products = publicShowcase(feed.products);
+	const showcase =
+		url.searchParams.get('achadinhos') === '1' ? products.filter(isAchadinho) : products;
 	const paginated = ['pagina', 'limite', 'q', 'ordem'].some((key) => url.searchParams.has(key));
 	if (!paginated) {
 		const items = category ? categoryProducts(showcase, category) : showcase;

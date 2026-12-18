@@ -2,14 +2,9 @@ import { ALSO_LISTED_IN, categoryChain, resolveCategory } from '../categories';
 import { membershipCounts } from '../category-pages';
 import { SHOW_DEMO_DATA } from '../config';
 import { demoProducts } from '../data/demo-data';
-import { toShowcase } from '../products';
+import { isAchadinho, toShowcase } from '../products';
 import type { Product, ShowcaseProduct } from '../types';
-import {
-	categoryGroupCounts,
-	listFeaturedProducts,
-	listProducts,
-	listRecentProducts
-} from './product-store';
+import { categoryGroupCounts, listProducts } from './product-store';
 
 export type ProductFeed = {
 	products: Product[];
@@ -45,7 +40,7 @@ export function publicCacheControl(unavailable: boolean): string {
 	return unavailable ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
 }
 
-/** Produtos públicos já preparados para a vitrine (todos, sem filtro automático). */
+/** Produtos públicos com categoria válida; a home aplica seu filtro separadamente. */
 export function publicShowcase(products: Product[]): ShowcaseProduct[] {
 	return toShowcase(products);
 }
@@ -104,47 +99,37 @@ export type HomeFeed = {
 	/** Marcados no top 10 manual, já na vitrine. */
 	featured: ShowcaseProduct[];
 	total: number;
+	catalogTotal: number;
 	counts: Map<string, number>;
 	unavailable: boolean;
 };
 
 /**
- * Home sem ler o catálogo inteiro: recentes com limite, top 10 e contagens
- * agregadas. A lista completa só é buscada pelo navegador quando a pessoa
- * filtra/busca (ver product-feed.ts), e mesmo ela vem do cache de borda.
+ * A home filtra o catálogo inteiro antes de limitar os produtos iniciais, para
+ * não perder achadinhos antigos quando os mais recentes não têm desconto.
  */
 export async function loadHomeFeed(
 	db: D1Database | null | undefined,
 	options: { demo?: boolean } = {}
 ): Promise<HomeFeed> {
-	if (options.demo ?? SHOW_DEMO_DATA) {
-		const showcase = toShowcase(demoProducts);
+	const feed = await loadFeed(db, options);
+	if (feed.unavailable)
 		return {
-			recent: showcase,
-			featured: showcase.filter((product) => product.featuredRank !== undefined),
-			total: showcase.length,
-			counts: membershipCounts(showcase),
-			unavailable: false
+			recent: [],
+			featured: [],
+			total: 0,
+			catalogTotal: 0,
+			counts: new Map(),
+			unavailable: true
 		};
-	}
-	if (!db) return { recent: [], featured: [], total: 0, counts: new Map(), unavailable: true };
-	try {
-		const [recentRows, featuredRows, categoryCounts] = await Promise.all([
-			// Margem para produtos sem categoria válida não esvaziarem os 40 do HTML.
-			listRecentProducts(db, 300),
-			listFeaturedProducts(db),
-			loadCategoryCounts(db)
-		]);
-		if (categoryCounts.unavailable) throw new Error('category counts unavailable');
-		return {
-			recent: toShowcase(recentRows),
-			featured: toShowcase(featuredRows),
-			total: categoryCounts.total,
-			counts: categoryCounts.counts,
-			unavailable: false
-		};
-	} catch {
-		console.error('Public home query failed.');
-		return { recent: [], featured: [], total: 0, counts: new Map(), unavailable: true };
-	}
+	const showcase = toShowcase(feed.products);
+	const achadinhos = showcase.filter(isAchadinho);
+	return {
+		recent: achadinhos,
+		featured: achadinhos.filter((product) => product.featuredRank !== undefined),
+		total: achadinhos.length,
+		catalogTotal: showcase.length,
+		counts: membershipCounts(achadinhos),
+		unavailable: false
+	};
 }

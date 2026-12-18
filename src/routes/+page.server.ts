@@ -24,6 +24,7 @@ export const load: PageServerLoad = async ({ setHeaders }) => {
 	return {
 		products: ordered.slice(0, INITIAL_PRODUCT_COUNT),
 		total: feed.total,
+		catalogTotal: feed.catalogTotal,
 		complete: feed.total <= INITIAL_PRODUCT_COUNT,
 		highlights: featuredHighlights(highlightPool),
 		categories: categoryPagesFromCounts(feed.counts),

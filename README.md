@@ -1,6 +1,7 @@
 Vitrine de ofertas da Achadinhos da Lia (maioria Shopee, qualquer loja). Feita com
-SvelteKit + Tailwind e catálogo no Cloudflare D1. Controle manual: sem motor
-automático de classificação, desconto mínimo ou destaque — quem decide é o /admin.
+SvelteKit + Tailwind e catálogo no Cloudflare D1. A home mostra produtos com
+desconto exibido de pelo menos 20%; o catálogo completo mantém todos os produtos
+com categoria válida. Categorias e destaques são escolhidos no /admin.
 
 ## Dia a dia pelo /admin
 

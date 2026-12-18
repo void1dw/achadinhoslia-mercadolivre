@@ -24,7 +24,7 @@
 	/* O HTML traz só os primeiros produtos; a lista completa chega depois (ver product-feed.ts). */
 	let feed = $state<FeedState>(EMPTY_FEED);
 	const loader = new FeedLoader(
-		(key) => fetchProductFeed(fetch, key || undefined),
+		(key) => fetchProductFeed(fetch, key || undefined, { achadinhos: true }),
 		(next) => (feed = next)
 	);
 	const fullProducts = $derived(feed.items);
@@ -237,7 +237,7 @@
 				selectCategory(slug);
 			}}
 		/>
-		<CatalogCallout count={data.counts.total} />
+		<CatalogCallout count={data.catalogTotal} />
 		<CategoryLinks categories={categoryPageLinks} heading="Páginas de categorias" />
 	</main>
 

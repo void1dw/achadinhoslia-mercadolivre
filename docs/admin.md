@@ -16,7 +16,7 @@ produtos filtra por top 10, fora da vitrine e loja, e a busca aceita link.
 
 - **Adicionar**: formulário no fim da página. Nome, categoria (lista da taxonomia),
   preço, link de afiliado https de qualquer loja e imagem https. Entra na vitrine
-  na hora — nenhum desconto mínimo e nenhuma regra automática escondem produto.
+  no catálogo; na home aparece quando tem desconto exibido de pelo menos 20%.
 - **Editar**: botão "Editar" em cada produto da lista. Id, data de publicação e
   posição no top 10 são preservados.
 - **Remover**: botão "Remover" (pede confirmação).
@@ -30,8 +30,8 @@ Destaque manual da home, até 10 produtos, na ordem escolhida:
 
 1. Na lista de produtos, clique **Marcar top 10** (entra no fim da fila).
 2. Na seção do top 10, use ↑/↓ para reordenar e **Tirar** para desmarcar.
-3. Se houver menos de 10 marcados, a home completa com os produtos mais recentes
-   ainda não marcados. Com nenhum marcado, mostra só os mais recentes.
+3. Na home só entram marcados com desconto exibido de pelo menos 20%. Se houver
+   menos de 10, ela completa com os achadinhos mais recentes ainda não marcados.
 
 Também dá para marcar pela planilha, na coluna `destaque_top10` (1 a 10 ou vazio).
 

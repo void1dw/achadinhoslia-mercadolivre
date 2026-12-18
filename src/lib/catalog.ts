@@ -17,15 +17,15 @@ export type CatalogQuery = {
 };
 
 export type CatalogCounts = {
-	/** Produtos na vitrine (home, categorias e catálogo mostram o mesmo conjunto). */
+	/** Produtos com categoria válida no catálogo. */
 	total: number;
 	/** Quantos estão marcados manualmente no top 10 do dia. */
 	featured: number;
 };
 
 /**
- * Conjunto público único: todo produto com categoria válida aparece na home, nas
- * categorias e no catálogo. Não há mais separação automática por desconto.
+ * O catálogo e as categorias incluem todos os produtos com categoria válida;
+ * a home aplica separadamente o filtro de desconto.
  */
 export function showcaseCatalog(products: Product[]): {
 	showcase: ShowcaseProduct[];
